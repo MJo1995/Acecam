@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AceCam</string>
+    <string name="widget_name">AceCam Record (1×1)</string>
+    <string name="sos_widget_name">AceCam SOS (1×1)</string>
+</resources>

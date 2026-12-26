@@ -1,0 +1,113 @@
+name: Build & Release AceCam APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: "1.2.6"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Lint & Unit Tests
+        run: ./gradlew lintDebug testDebugUnitTest --no-daemon
+
+      - name: Decode Persistent Release Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ACECAM_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > /tmp/acecam-release.jks
+            echo "ACECAM_KEYSTORE_PATH=/tmp/acecam-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ACECAM_KEYSTORE_BASE64 not configured; falling back to debug signing"
+          fi
+
+      - name: Build Signed Universal Release APK
+        env:
+          ACECAM_KEYSTORE_PASSWORD: ${{ secrets.ACECAM_KEYSTORE_PASSWORD }}
+          ACECAM_KEY_ALIAS: ${{ secrets.ACECAM_KEY_ALIAS }}
+          ACECAM_KEY_PASSWORD: ${{ secrets.ACECAM_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify Zero Network Permissions in Release APK
+        run: |
+          AAPT2=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name aapt2 | sort -V | tail -n 1)
+          PERMS=$("$AAPT2" dump permissions app/build/outputs/apk/release/app-release.apk)
+          echo "$PERMS"
+          if echo "$PERMS" | grep -qE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)"; then
+            echo "::error::Forbidden network permission detected in release APK!"
+            exit 1
+          fi
+
+      - name: Clean Up Temporary Keystore
+        if: always()
+        run: rm -f /tmp/acecam-release.jks
+
+      - name: Publish Universal APK & SHA256SUMS to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${APP_VERSION}"
+          APK_NAME="AceCam-${TAG}-universal.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat <<'EOF' > release-notes.md
+          <div dir="rtl">
+
+          ### AceCam v1.2.6 — أمانك الشخصي في جيبك، بهدوء وبخصوصية تامة
+
+          تطبيق أندرويد خفيف ومعزول **100% عن الإنترنت** (صفر صلاحية إنترنت، بدون إعلانات، مفتوح المصدر):
+
+          - **تصوير فيديو هادئ والشاشة مغلقة:** بدون شاشة معاينة لتوفير البطارية وحرارة الهاتف، مع دعم الكاميرا الأمامية والخلفية حتى `4K` والفلاش، والتقسيم التلقائي للمقاطع، وخزنة خاصة داخل التطبيق.
+          - **أيقونتان سريعتان مستقلتان على الشاشة الرئيسية (`1×1`):** أيقونة للتصوير السريع بضغطة واحدة، وأيقونة مستقلة للاستغاثة بـ **3 ضغطات سريعة + اهتزاز + عدّ تنازلي اختياري 5 ثوانٍ** مع خيار بدء التسجيل محلياً داخل خزنتك الخاصة.
+          - **نظام استغاثة فوري أوفلاين (SMS + واتساب اختياري + GPS دقيق):** رسالتا SMS قصيرتان ومضمونتا الوصول (`SMS #1` نص الاستغاثة حتى 70 حرفاً مع معاينة فورية، و`SMS #2` إحداثيات موقعك لنسخها مباشرةً في الخرائط)، بالإضافة إلى `SOS Live` ومُختار دولي لأكواد الدول واختبار إرسال SMS حقيقي، مع خيار واتساب برابط خرائط مباشر.
+          - **تنبيه انخفاض البطارية الذكي:** إشعار + 3 هزات طويلة مميزة على هاتفك عند `15%` (أو `10%` / `20%`) مع خيار إرسال SMS تلقائي بآخر موقع.
+          - **واجهة كاملة بالعربية والإنجليزية** + تذكير أوفلاين كل 30 يوماً للتحقق من التحديثات على GitHub.
+
+          حمّل ملف **`AceCam-v1.2.6-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [الشرح الكامل في الصفحة الرئيسية](https://github.com/MJo1995/Acecam#readme).
+
+          </div>
+
+          ---
+
+          ### AceCam v1.2.6 — Calm, 100% Offline Personal Safety
+
+          Lightweight, privacy-first Android safety companion — **100% isolated from the internet** (zero `INTERNET` permission, zero ads, open source):
+
+          - **Quiet Screen-Off Video Recording:** Preview-free background recording for minimal battery and heat, front/back camera up to `4K`, live flash toggle, auto-split protection, and a private in-app vault.
+          - **Two Independent 1×1 Home Screen Widgets:** One-tap Quick Record widget + separate 3-tap-protected SOS widget with an optional 5-second Cancel countdown and optional local-only auto-recording.
+          - **Fast Offline SOS & Accurate GPS:** Carrier-safe 2-message offline SMS (`SMS #1` your alert up to 70 chars with live preview, `SMS #2` exact GPS coordinates for Maps), `SOS Live` updates, offline international country code picker, real SMS delivery test, and optional WhatsApp SOS with a clickable Google Maps link.
+          - **Smart Low-Battery Alert:** Distinct 3-long-pulse vibration + notification at `15%` (`10% / 15% / 20%`), plus an optional last-location SMS.
+          - **Full Arabic (RTL) & English (LTR) UI** + offline 30-day GitHub update reminder.
+
+          Download **`AceCam-v1.2.6-universal.apk`** under **Assets** below or read the [full guide](https://github.com/MJo1995/Acecam#english-version).
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_NAME" SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --title "AceCam ${TAG}" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" "$APK_NAME" SHA256SUMS.txt \
+              --title "AceCam ${TAG}" \
+              --notes-file release-notes.md \
+              --latest
+          fi

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sos_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <!-- Centered 52dp discreet SOS icon matching launcher icon alignment -->
+    <ImageView
+        android:id="@+id/sos_widget_icon"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_widget_ripple"
+        android:contentDescription="@string/sos_widget_name"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_sos_idle" />
+
+</FrameLayout>

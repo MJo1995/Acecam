@@ -1,0 +1,865 @@
+package com.acecam.app.ui.i18n
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.acecam.app.camera.AutoSplitInterval
+import com.acecam.app.camera.BitrateTier
+import com.acecam.app.camera.CameraLens
+import java.util.Locale
+
+enum class AppLanguage(val code: String, val nativeLabel: String) {
+    ENGLISH("en", "English"),
+    ARABIC("ar", "العربية");
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage? =
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) }
+
+        fun defaultForLocale(locale: Locale = Locale.getDefault()): AppLanguage =
+            if (locale.language.equals("ar", ignoreCase = true)) ARABIC else ENGLISH
+    }
+}
+
+@Immutable
+interface AceStrings {
+    // Tabs
+    val tabRecord: String
+    val tabLibrary: String
+    val tabSettings: String
+
+    // Record screen
+    val statusIdle: String
+    val statusStarting: String
+    val statusRec: String
+    val statusRecPartPrefix: String
+    val hintStartingCamera: String
+    val hintSafeToLock: String
+    val hintHeadless: String
+    val freeSuffix: String
+    val widgetBannerText: String
+    val widgetBannerAdd: String
+    val widgetBannerDismissDesc: String
+    val backCamera: String
+    val frontCamera: String
+    val audioOn: String
+    val muted: String
+    val flashOn: String
+    val flashOff: String
+    val noFlash: String
+
+    // Library screen
+    val recordingsTitle: String
+    val privateVaultSubtitle: String
+    val clipsCountLabel: (Int, String) -> String
+    val refreshDesc: String
+    val noRecordingsTitle: String
+    val noRecordingsSubtitle: String
+    val lensBackTag: String
+    val lensFrontTag: String
+    val inGalleryBadge: String
+    val saveToGalleryDesc: String
+    val shareDesc: String
+    val deleteDesc: String
+    val playDesc: String
+    val deleteDialogTitle: String
+    val deleteDialogBody: (String) -> String
+    val deleteConfirm: String
+    val cancel: String
+
+    // Player screen
+    val backDesc: String
+    val openExternalDesc: String
+    val playbackErrorTitle: String
+    val playbackErrorFallback: String
+    val openInExternalPlayer: String
+
+    // Settings screen
+    val settingsTitle: String
+    val languageSectionTitle: String
+    val languageLabel: String
+    val languageSubtitle: String
+    val videoQualitySectionTitle: String
+    val frameRateLabel: String
+    val fps60Unavailable: String
+    val codecLabel: String
+    val hevcSavingsSubtitle: String
+    val hevcUnavailableSubtitle: String
+    val bitrateLabel: String
+    val currentTargetLabel: (String) -> String
+    val autoSplitSectionTitle: String
+    val segmentDurationLabel: String
+    val segmentDurationSubtitle: String
+    val widgetSectionTitle: String
+    val widgetQuickToggleLabel: String
+    val widgetAdded: String
+    val widgetNotAdded: String
+    val widgetSectionSubtitle: String
+    val widgetAddButton: String
+    val widgetAddAnotherButton: String
+    val notificationSectionTitle: String
+    val notificationLabel: String
+    val notificationVisible: String
+    val notificationHidden: String
+    val notificationSubtitle: String
+    val notificationOpenSettings: String
+    val batteryOptimizationLabel: String
+    val batteryUnrestricted: String
+    val batteryRestricted: String
+    val allowUnrestrictedBattery: String
+    val openAppSettings: String
+    val recommendedSetupHeader: String
+    val setupGuideTitle: String
+    val setupGuideSubtitle: String
+    val aboutTitle: String
+    val aboutSubtitle: (String) -> String
+
+    // About screen
+    val aboutDesc: String
+    val offlineBadge: String
+    val aboutHighlightsHeader: String
+    val aboutHighlightsBody: String
+    val developerHeader: String
+    val developerBio: String
+    val githubProfileTitle: String
+    val sourceCodeTitle: String
+    val reportIssueTitle: String
+    val reportIssueSubtitle: String
+    val privacySectionHeader: String
+    val privacySectionBody: String
+
+    // Onboarding screen
+    val onboardingTitle: String
+    val onboardingPurpose: String
+    val onboardingStepsHeader: String
+    val onboardingStep1Title: String
+    val onboardingStep1Desc: String
+    val onboardingStep1Action: String
+    val onboardingStep2Title: String
+    val onboardingStep2Desc: String
+    val onboardingStep2Action: String
+    val onboardingStep3Title: String
+    val onboardingStep3Desc: String
+    val onboardingStep3Action: String
+    val onboardingStep4Title: String
+    val onboardingStep4Desc: String
+    val onboardingStep4Action: String
+    val onboardingStep5Title: String
+    val onboardingStep5Desc: String
+    val onboardingStep5Action: String
+    val onboardingDoneBadge: String
+    val onboardingOptionalBadge: String
+    val onboardingRecentsNote: String
+    val onboardingStartButton: String
+
+    // Notices / Snackbars
+    val noticeCameraPermRequired: String
+    val noticeWidgetManualHint: String
+    val noticeNoShareApp: String
+    val noticeNoExternalPlayer: String
+    val noticeNoBrowser: String
+    val noticeSavedToGallery: String
+    val noticeSavedFreshCopy: String
+    val noticeExportFailed: (String) -> String
+    val noticeRecordingDeleted: String
+    val noticeDeleteFailed: String
+    val shareChooserTitle: String
+    val openVideoChooserTitle: String
+
+    // Enum labels
+    val bitrateBalanced: String
+    val bitrateHigh: String
+    val splitOff: String
+    val splitMinutes: (Int) -> String
+
+    // SOS & Emergency
+    val sosCountdownTitle: String
+    val sosCountdownSubtitle: String
+    val sosCountdownCancel: String
+    val sosCountdownSendNow: String
+    val sosLiveBannerText: (Int) -> String
+    val sosLiveStopButton: String
+    val sosSectionTitle: String
+    val sosPhoneLabel: String
+    val sosPhonePlaceholder: String
+    val sosPhoneInvalidHint: String
+    val sosMessageLabel: String
+    val sosMessagePlaceholder: String
+    val sosWhatsAppLabel: String
+    val sosAutoSmsLabel: String
+    val sosAutoSmsSubtitle: String
+    val sosSmsPermGranted: String
+    val sosSmsPermNeeded: String
+    val sosSmsAllowButton: String
+    val sosSmsRestrictedHint: String
+    val sosIncludeGpsLabel: String
+    val sosIncludeGpsSubtitle: String
+    val sosGpsPermNeeded: String
+    val sosGpsAllowButton: String
+    val sosGpsOffWarning: String
+    val sosAutoRecordLabel: String
+    val sosAutoRecordSubtitle: String
+    val sosCountdownToggleLabel: String
+    val sosCountdownToggleSubtitle: String
+    val sosLiveLabel: String
+    val sosLiveSubtitle: String
+    val sosLiveOptionOff: String
+    val sosLiveOption15: String
+    val sosLiveOption30: String
+    val sosWidgetLabel: String
+    val sosWidgetSubtitle: String
+    val sosWidgetAddButton: String
+    val sosWidgetAddAnotherButton: String
+    val sosTestSafeButton: String
+    val noticeSosTestDone: String
+    val noticeSosNeedPhone: String
+    val sosCooldownWaitToast: (Long) -> String
+
+    // Low-Battery Alert (Local phone vibration/notification + optional SMS)
+    val batteryAlertSectionTitle: String
+    val batteryAlertToggleLabel: String
+    val batteryAlertToggleSubtitle: String
+    val batteryAlertThresholdLabel: String
+    val batteryAlertSmsLabel: String
+    val batteryAlertSmsSubtitle: String
+    val batteryAlertTestButton: String
+    val noticeBatteryTestDone: String
+
+    // Library Emergency WhatsApp send
+    val sendSosWhatsAppDesc: String
+
+    val toggleOn: String
+    val toggleOff: String
+
+    // v1.2.1 Categorized Settings Hub, Permissions Center & SOS Controls
+    val sosDispatchingStatus: String
+    val sosWhatsAppEnableLabel: String
+    val sosWhatsAppEnableSubtitle: String
+    val sosNoChannelWarning: String
+    val sosPhoneEgyptHelper: String
+    val sosPhoneZeroTwoWarning: String
+    val sosPhoneReadyPreview: (String) -> String
+    val sosSaveContactButton: String
+    val noticeSosContactSaved: String
+    val settingsHubRecordingTitle: String
+    val settingsHubSosTitle: String
+    val settingsHubSosNotSet: String
+    val settingsHubSosReady: (String) -> String
+    val settingsHubBatteryTitle: String
+    val settingsHubBatterySummary: (Boolean, Int) -> String
+    val settingsHubPermissionsTitle: String
+    val settingsHubPermissionsSummary: (Int, Int) -> String
+    val permCameraMicTitle: String
+    val permCameraMicSubtitle: String
+    val permNotificationsTitle: String
+    val permNotificationsSubtitle: String
+    val permSmsTitle: String
+    val permSmsSubtitle: String
+    val permGpsTitle: String
+    val permGpsSubtitle: String
+    val permOpenLocationToggle: String
+    val permOpenRestrictedSettings: String
+    val permEnableButton: String
+    val permGrantedBadge: String
+    val permMissingBadge: String
+    val widgetsHubSectionTitle: String
+    val playProtectNoteHeader: String
+    val playProtectNoteBody: String
+
+    // v1.2.3–v1.2.4 Mandatory Offline 30-Day Update Check, Country Picker & Verified SMS Diagnostics
+    val updatePopupTitle: String
+    val updatePopupBody: (String) -> String
+    val updatePopupOpenButton: String
+    val updatesSectionTitle: String
+    val checkUpdatesButton: (String) -> String
+    val checkUpdatesSubtitle: String
+    val aboutCheckUpdatesTitle: String
+    val aboutCheckUpdatesSubtitle: (String) -> String
+    val sosCountryPickerTitle: String
+    val sosCountrySearchPlaceholder: String
+    val sosSmsMapLinkLabel: String
+    val sosSmsMapLinkSubtitle: String
+    val sosSmsModeTwoStep: String
+    val sosSmsModeCoordsOnly: String
+    val sosDualSimWarning: String
+    val sosOpenSimSettingsButton: String
+    val sosTestRealSmsButton: String
+    val sosTestRealSmsSending: String
+    val sosTestRealSmsSuccess: String
+    val sosTestRealSmsNoDefaultSim: String
+    val sosTestRealSmsNoService: String
+    val sosTestRealSmsFailed: (String) -> String
+    val sosTestRealSmsNeedPerm: String
+
+    // v1.2.5 2-Message Link-Free SMS, 70-Char Counter, Live Preview & Recipient Maps Guide
+    val sosMessageCounterOk: (Int, Int) -> String
+    val sosMessageCounterLimit: (Int, Int) -> String
+    val sosPreviewHeader: String
+    val sosPreviewSms1Label: String
+    val sosPreviewSms2Label: String
+    val sosPreviewSms3Label: String
+    val sosMapsGuideTitle: String
+    val sosMapsGuideStep1: String
+    val sosMapsGuideStep2: String
+    val sosMapsGuideStep3: String
+    val sosMapsGuideTip: String
+
+    fun lensButtonLabel(lens: CameraLens): String =
+        if (lens == CameraLens.BACK) backCamera else frontCamera
+
+    fun bitrateLabelFor(tier: BitrateTier): String =
+        if (tier == BitrateTier.HIGH) bitrateHigh else bitrateBalanced
+
+    fun autoSplitLabelFor(interval: AutoSplitInterval): String =
+        if (interval == AutoSplitInterval.OFF) splitOff else splitMinutes(interval.minutes)
+}
+
+object EnglishStrings : AceStrings {
+    override val tabRecord = "Record"
+    override val tabLibrary = "Library"
+    override val tabSettings = "Settings"
+
+    override val statusIdle = "IDLE"
+    override val statusStarting = "STARTING"
+    override val statusRec = "REC"
+    override val statusRecPartPrefix = "REC • P"
+    override val hintStartingCamera = "Starting camera..."
+    override val hintSafeToLock = "Safe to lock screen or switch apps"
+    override val hintHeadless = "Headless background recording"
+    override val freeSuffix = "free"
+    override val widgetBannerText = "Add 1×1 Home Screen Widget"
+    override val widgetBannerAdd = "Add"
+    override val widgetBannerDismissDesc = "Dismiss widget suggestion"
+    override val backCamera = "Back Camera"
+    override val frontCamera = "Front Camera"
+    override val audioOn = "Audio On"
+    override val muted = "Muted"
+    override val flashOn = "Flash On"
+    override val flashOff = "Flash Off"
+    override val noFlash = "No Flash"
+
+    override val recordingsTitle = "Recordings"
+    override val privateVaultSubtitle = "Private in-app vault"
+    override val clipsCountLabel: (Int, String) -> String = { count, size -> "$count clips • $size" }
+    override val refreshDesc = "Refresh"
+    override val noRecordingsTitle = "No recordings yet"
+    override val noRecordingsSubtitle = "Videos stay private here until you save them to Gallery."
+    override val lensBackTag = "Back • "
+    override val lensFrontTag = "Front • "
+    override val inGalleryBadge = "In Gallery"
+    override val saveToGalleryDesc = "Save to Gallery"
+    override val shareDesc = "Share"
+    override val deleteDesc = "Delete"
+    override val playDesc = "Play"
+    override val deleteDialogTitle = "Delete recording?"
+    override val deleteDialogBody: (String) -> String = { name -> "Remove $name from AceCam? Any copy already saved to Gallery will remain." }
+    override val deleteConfirm = "Delete"
+    override val cancel = "Cancel"
+
+    override val backDesc = "Back"
+    override val openExternalDesc = "Open in external player"
+    override val playbackErrorTitle = "Playback error"
+    override val playbackErrorFallback = "Unable to play this video."
+    override val openInExternalPlayer = "Open in External Player"
+
+    override val settingsTitle = "Settings"
+    override val languageSectionTitle = "Language"
+    override val languageLabel = "App Language"
+    override val languageSubtitle = "Switch instantly between English and Arabic"
+    override val videoQualitySectionTitle = "Video Quality"
+    override val frameRateLabel = "Frame Rate"
+    override val fps60Unavailable = "60 fps unavailable for current camera/resolution"
+    override val codecLabel = "Codec"
+    override val hevcSavingsSubtitle = "H.265 saves ~30% space with same clarity"
+    override val hevcUnavailableSubtitle = "H.265 hardware encoder unavailable on this device"
+    override val bitrateLabel = "Bitrate"
+    override val currentTargetLabel: (String) -> String = { mbps -> "Current target: $mbps Mbps" }
+    override val autoSplitSectionTitle = "Auto-Split"
+    override val segmentDurationLabel = "Segment Duration"
+    override val segmentDurationSubtitle = "Splits long sessions seamlessly so clips stay playable if interrupted."
+    override val widgetSectionTitle = "Home Screen Widget"
+    override val widgetQuickToggleLabel = "1×1 Quick Toggle"
+    override val widgetAdded = "Added"
+    override val widgetNotAdded = "Not added"
+    override val widgetSectionSubtitle = "Start or stop recording directly from your home screen with a single tap."
+    override val widgetAddButton = "Add 1×1 Widget to Home Screen"
+    override val widgetAddAnotherButton = "Add Another 1×1 Widget"
+    override val notificationSectionTitle = "Recording Notification"
+    override val notificationLabel = "Status Bar Notice"
+    override val notificationVisible = "Visible"
+    override val notificationHidden = "Hidden"
+    override val notificationSubtitle = "You can hide or customize the recording notification in Android Settings. Recording continues normally."
+    override val notificationOpenSettings = "Notification Settings"
+    override val batteryOptimizationLabel = "Battery Optimization"
+    override val batteryUnrestricted = "Unrestricted"
+    override val batteryRestricted = "Restricted"
+    override val allowUnrestrictedBattery = "Allow Unrestricted Battery"
+    override val openAppSettings = "Open App Settings"
+    override val recommendedSetupHeader = "Recommended one-time setup:"
+    override val setupGuideTitle = "Quick Setup Guide"
+    override val setupGuideSubtitle = "Review permissions, widget, battery & notification steps"
+    override val aboutTitle = "About AceCam"
+    override val aboutSubtitle: (String) -> String = { version -> "v$version • Developer, Privacy & Open Source" }
+
+    override val aboutDesc = "Your calm, 100% offline personal safety companion — records video privately with your screen off, protects you with offline SOS & accurate GPS, and alerts you before your battery runs out. Zero ads, zero internet, and minimal battery impact."
+    override val offlineBadge = "100% Offline  •  Zero Ads  •  Battery Friendly"
+    override val aboutHighlightsHeader = "WHY ACECAM"
+    override val aboutHighlightsBody = "• Screen-off video recording with no camera preview to save battery.\n" +
+        "• Dedicated 1×1 Record widget + separate 1×1 SOS widget with 3-tap protection & optional cancel countdown.\n" +
+        "• Carrier-safe 2-message link-free offline SMS (SMS #1 alert + SMS #2 GPS coordinates to paste in Google Maps) & optional WhatsApp with clickable Maps link — never sends video — plus optional local-only auto-recording.\n" +
+        "• Low-Battery Alert: unmistakable 3-long-pulse phone vibration + notification (and optional last-location SMS) at 15%.\n" +
+        "• Private in-app video vault until you choose to save to Gallery."
+    override val developerHeader = "DEVELOPER"
+    override val developerBio = "Independent developer focused on lightweight, reliable, and privacy-respecting Android tools with zero telemetry or cloud dependencies."
+    override val githubProfileTitle = "GitHub Profile"
+    override val sourceCodeTitle = "Source Code & Releases"
+    override val reportIssueTitle = "Report an Issue"
+    override val reportIssueSubtitle = "Open a bug report or feature request"
+    override val privacySectionHeader = "PRIVACY & SECURITY"
+    override val privacySectionBody = "AceCam is 100% offline — it has zero internet access, zero ads, and zero cloud tracking. Your videos stay private on your phone, and GPS only runs for a few seconds when you trigger an SOS alert.\n\n" +
+        "License: MIT License (© 2026 Mohammed Youssuf)"
+
+    override val onboardingTitle = "Welcome to AceCam"
+    override val onboardingPurpose = "Built for your peace of mind and personal safety. Record video quietly with your screen off, send offline SOS alerts with your exact location, and get alerted before your battery dies — 100% offline, battery-friendly, and completely ad-free."
+    override val onboardingStepsHeader = "QUICK SETUP (1 MINUTE)"
+    override val onboardingStep1Title = "1. Allow Camera & Microphone"
+    override val onboardingStep1Desc = "Needed so recording starts immediately when you tap the button or widget."
+    override val onboardingStep1Action = "Allow"
+    override val onboardingStep2Title = "2. Add the 1×1 Record Widget"
+    override val onboardingStep2Desc = "One calm tap from your home screen starts or stops recording without opening the app."
+    override val onboardingStep2Action = "Add Widget"
+    override val onboardingStep3Title = "3. Allow Unrestricted Battery"
+    override val onboardingStep3Desc = "Keeps screen-off recording running smoothly without being paused by your phone."
+    override val onboardingStep3Action = "Allow"
+    override val onboardingStep4Title = "4. Hide Notification (Optional)"
+    override val onboardingStep4Desc = "Prefer a cleaner status bar? Turn off the recording notification in Android Settings."
+    override val onboardingStep4Action = "Open"
+    override val onboardingStep5Title = "5. Add SOS 1×1 Widget (Optional)"
+    override val onboardingStep5Desc = "3 quick taps trigger offline SOS via SMS & WhatsApp with GPS — safe against accidental presses. Configure your emergency number in Settings."
+    override val onboardingStep5Action = "Add SOS"
+    override val onboardingDoneBadge = "Done"
+    override val onboardingOptionalBadge = "Optional"
+    override val onboardingRecentsNote = "Tip: AceCam automatically hides from Recent Apps while recording or during SOS, uses zero background battery when idle, and vibrates with a distinct pattern when your battery drops below 15%."
+    override val onboardingStartButton = "Start Using AceCam"
+
+    override val noticeCameraPermRequired = "Camera permission is required — enable it in App Settings."
+    override val noticeWidgetManualHint = "Long-press your Home screen → Widgets → AceCam"
+    override val noticeNoShareApp = "No app available to share this video."
+    override val noticeNoExternalPlayer = "No external video player found."
+    override val noticeNoBrowser = "No browser available to open link."
+    override val noticeSavedToGallery = "Saved to Gallery (Movies/AceCam)"
+    override val noticeSavedFreshCopy = "Saved a fresh copy to Gallery (Movies/AceCam)"
+    override val noticeExportFailed: (String) -> String = { err -> "Export failed: $err" }
+    override val noticeRecordingDeleted = "Recording deleted"
+    override val noticeDeleteFailed = "Could not delete file"
+    override val shareChooserTitle = "Share video"
+    override val openVideoChooserTitle = "Open video with"
+
+    override val bitrateBalanced = "Balanced"
+    override val bitrateHigh = "High"
+    override val splitOff = "Off"
+    override val splitMinutes: (Int) -> String = { mins -> "$mins min" }
+
+    override val sosCountdownTitle = "Sending SOS"
+    override val sosCountdownSubtitle = "Tap Cancel if this was accidental. Locking the screen will continue sending."
+    override val sosCountdownCancel = "Cancel SOS"
+    override val sosCountdownSendNow = "Send Now"
+    override val sosLiveBannerText: (Int) -> String = { count -> "SOS Live Active • $count GPS updates sent" }
+    override val sosLiveStopButton = "Stop"
+    override val sosSectionTitle = "Emergency & SOS (Offline)"
+    override val sosPhoneLabel = "Emergency Number"
+    override val sosPhonePlaceholder = "+201012345678"
+    override val sosPhoneInvalidHint = "Include country code (e.g. +20...) for WhatsApp & SMS"
+    override val sosMessageLabel = "SOS Message"
+    override val sosMessagePlaceholder = "Emergency! I need urgent help. Please contact me immediately."
+    override val sosWhatsAppLabel = "WhatsApp App"
+    override val sosAutoSmsLabel = "Automatic Background SMS"
+    override val sosAutoSmsSubtitle = "Sends SMS silently without internet while recording continues."
+    override val sosSmsPermGranted = "Allowed"
+    override val sosSmsPermNeeded = "Permission needed"
+    override val sosSmsAllowButton = "Allow SMS Permission"
+    override val sosSmsRestrictedHint = "On Android 13–16 sideloaded APKs: if SMS is greyed out, open App Settings → ⋮ → Allow restricted settings first."
+    override val sosIncludeGpsLabel = "Accurate 2-Stage GPS"
+    override val sosIncludeGpsSubtitle = "Sends fast GPS immediately, plus a 2nd exact GPS SMS if indoors/slow lock."
+    override val sosGpsPermNeeded = "Location needed"
+    override val sosGpsAllowButton = "Allow Location Permission"
+    override val sosGpsOffWarning = "Phone Location toggle is currently OFF."
+    override val sosAutoRecordLabel = "Auto-Record Local Video on SOS"
+    override val sosAutoRecordSubtitle = "Starts recording quietly into your private vault when SOS is confirmed (if not already recording). Saved locally on-device only — NEVER sent in SOS messages. Turn Off to keep Record & SOS widgets 100% separate."
+    override val sosCountdownToggleLabel = "5-Second Cancel Countdown"
+    override val sosCountdownToggleSubtitle = "Shows an easy Cancel screen after 3 taps on the SOS widget."
+    override val sosLiveLabel = "SOS Live GPS Updates (SMS)"
+    override val sosLiveSubtitle = "Sends periodic live location SMS updates during an emergency."
+    override val sosLiveOptionOff = "Off"
+    override val sosLiveOption15 = "15m / 3m"
+    override val sosLiveOption30 = "30m / 5m"
+    override val sosWidgetLabel = "SOS 1×1 Widget (3-Tap Guard)"
+    override val sosWidgetSubtitle = "Separate home icon: 3 rapid taps + vibration triggers fast text + GPS SOS (and optional local-only recording)."
+    override val sosWidgetAddButton = "Add SOS 1×1 Widget"
+    override val sosWidgetAddAnotherButton = "Add Another SOS Widget"
+    override val sosTestSafeButton = "Safe Test (Vibration Only)"
+    override val noticeSosTestDone = "Safe SOS test complete (no SMS or WhatsApp sent)"
+    override val noticeSosNeedPhone = "Add an emergency number in Settings first"
+    override val sosCooldownWaitToast: (Long) -> String = { sec -> "SOS cooldown active — wait ${sec}s" }
+
+    override val batteryAlertSectionTitle = "Low Battery Alert"
+    override val batteryAlertToggleLabel = "Local Phone Alert & Vibration"
+    override val batteryAlertToggleSubtitle = "Alerts you with a notification and a distinct 3-long-pulse vibration once per charge cycle."
+    override val batteryAlertThresholdLabel = "Alert Threshold"
+    override val batteryAlertSmsLabel = "Also Send Low-Battery SMS + GPS"
+    override val batteryAlertSmsSubtitle = "Sends one automatic SMS with your last location to your emergency number."
+    override val batteryAlertTestButton = "Test Battery Vibration & Notice"
+    override val noticeBatteryTestDone = "Battery alert vibration & notification triggered"
+
+    override val sendSosWhatsAppDesc = "Send to Emergency WhatsApp"
+
+    override val toggleOn = "On"
+    override val toggleOff = "Off"
+
+    override val sosDispatchingStatus = "Getting GPS location & dispatching SOS..."
+    override val sosWhatsAppEnableLabel = "WhatsApp SOS (Text + GPS)"
+    override val sosWhatsAppEnableSubtitle = "Opens WhatsApp ready to send fast text + GPS link (no video). Turn Off for silent background SMS only."
+    override val sosNoChannelWarning = "Enable at least one channel (WhatsApp or SMS) for SOS to send alerts."
+    override val sosPhoneEgyptHelper = "Pick any country code and enter the local number (with or without leading 0), or paste a full international +number."
+    override val sosPhoneZeroTwoWarning = "Egypt country code is +20 (not 02). Example: +201012345678"
+    override val sosPhoneReadyPreview: (String) -> String = { formatted -> "Ready for WhatsApp & SMS: $formatted" }
+    override val sosSaveContactButton = "Save Emergency Contact"
+    override val noticeSosContactSaved = "Emergency contact & message saved"
+    override val settingsHubRecordingTitle = "Recording & Quality"
+    override val settingsHubSosTitle = "Emergency & SOS"
+    override val settingsHubSosNotSet = "Not configured yet"
+    override val settingsHubSosReady: (String) -> String = { phone -> "Ready • $phone" }
+    override val settingsHubBatteryTitle = "Low Battery Alert"
+    override val settingsHubBatterySummary: (Boolean, Int) -> String = { on, pct -> if (on) "Active • Alert at $pct%" else "Off" }
+    override val settingsHubPermissionsTitle = "Permissions, Widgets & Battery"
+    override val settingsHubPermissionsSummary: (Int, Int) -> String = { granted, total -> "$granted/$total permissions ready" }
+    override val permCameraMicTitle = "Camera & Microphone"
+    override val permCameraMicSubtitle = "Required for background screen-off video recording."
+    override val permNotificationsTitle = "Notifications"
+    override val permNotificationsSubtitle = "Needed for low-battery alerts and active SOS status."
+    override val permSmsTitle = "Automatic SMS (SEND_SMS)"
+    override val permSmsSubtitle = "Needed for silent offline SOS & low-battery SMS."
+    override val permGpsTitle = "Accurate Location (GPS)"
+    override val permGpsSubtitle = "Used only for a few seconds during SOS or low-battery alerts."
+    override val permOpenLocationToggle = "Turn On Phone Location"
+    override val permOpenRestrictedSettings = "App Settings (Restricted Settings)"
+    override val permEnableButton = "Allow"
+    override val permGrantedBadge = "Allowed"
+    override val permMissingBadge = "Needs setup"
+    override val widgetsHubSectionTitle = "Home Screen Widgets (1×1)"
+    override val playProtectNoteHeader = "GOOGLE PLAY PROTECT NOTE"
+    override val playProtectNoteBody = "Because AceCam is installed directly from GitHub (outside Google Play) and requests SEND_SMS + GPS for offline emergency alerts, Google Play Protect may prompt a routine scan on first install. AceCam has ZERO INTERNET permissions — it cannot connect to any server — and the entire source code is open on GitHub."
+
+    override val updatePopupTitle = "Time to Check for Updates"
+    override val updatePopupBody: (String) -> String = { version -> "30 days have passed on AceCam v$version. Because AceCam is 100% offline, please open GitHub now to make sure you have the latest safety fixes and version." }
+    override val updatePopupOpenButton = "Open GitHub to Check Updates"
+    override val updatesSectionTitle = "Updates (100% Offline)"
+    override val checkUpdatesButton: (String) -> String = { version -> "Check GitHub for Updates (v$version)" }
+    override val checkUpdatesSubtitle = "AceCam automatically reminds you every 30 days to verify updates on GitHub (zero background battery, zero internet). Tip: tap Watch → Releases on GitHub for automatic email alerts."
+    override val aboutCheckUpdatesTitle = "Check for Updates"
+    override val aboutCheckUpdatesSubtitle: (String) -> String = { version -> "Current: v$version • Opens latest GitHub Release" }
+    override val sosCountryPickerTitle = "Select Country Code"
+    override val sosCountrySearchPlaceholder = "Search country or +code..."
+    override val sosSmsMapLinkLabel = "SMS Location Format"
+    override val sosSmsMapLinkSubtitle = "By default, AceCam sends 2 link-free SMS messages (SMS #1 your alert, SMS #2 GPS coordinates with Google Maps paste instructions) because many mobile carriers silently block https:// links in SMS (WhatsApp still sends clickable links normally)."
+    override val sosSmsModeTwoStep = "+ Extra Map Link SMS"
+    override val sosSmsModeCoordsOnly = "Coordinates Only (Most Reliable)"
+    override val sosDualSimWarning = "Dual-SIM detected with no default SMS SIM. Pick a default SMS SIM in phone settings so silent SOS SMS never fails."
+    override val sosOpenSimSettingsButton = "Open SIM Settings"
+    override val sosTestRealSmsButton = "Test Real SMS Delivery"
+    override val sosTestRealSmsSending = "Sending test SMS..."
+    override val sosTestRealSmsSuccess = "✓ Accepted by carrier network — verify it arrived on the other phone."
+    override val sosTestRealSmsNoDefaultSim = "✗ Failed: Dual-SIM has no default SMS SIM — open SIM Settings and pick one."
+    override val sosTestRealSmsNoService = "✗ Failed: No cellular signal or Airplane Mode is on."
+    override val sosTestRealSmsFailed: (String) -> String = { reason -> "✗ Carrier rejected SMS ($reason) — check balance & default SMS SIM." }
+    override val sosTestRealSmsNeedPerm = "Allow SMS permission first to test real SMS delivery."
+
+    override val sosMessageCounterOk: (Int, Int) -> String = { count, max -> "$count / $max chars • ✓ 1 SMS" }
+    override val sosMessageCounterLimit: (Int, Int) -> String = { count, max -> "$count / $max chars • 1 SMS limit reached" }
+    override val sosPreviewHeader = "LIVE SMS PREVIEW (RECIPIENT VIEW)"
+    override val sosPreviewSms1Label = "SMS #1"
+    override val sosPreviewSms2Label = "SMS #2 (after 3s)"
+    override val sosPreviewSms3Label = "SMS #3 (optional link, +3s)"
+    override val sosMapsGuideTitle = "How the Recipient Opens Your SMS Location"
+    override val sosMapsGuideStep1 = "1. Copy the coordinates from SMS #2 (e.g. 30.04442,31.23571)."
+    override val sosMapsGuideStep2 = "2. Open Google Maps or Apple Maps and paste them into the search bar."
+    override val sosMapsGuideStep3 = "3. Tap Search → your exact location (~1m precision) appears with Directions (works on offline maps too)."
+    override val sosMapsGuideTip = "Tip: Share this quick step with your emergency contact ahead of time. We send coordinates without links over SMS so mobile carriers never silently block https:// URLs (while WhatsApp still sends clickable links normally)."
+}
+
+object ArabicStrings : AceStrings {
+    override val tabRecord = "التسجيل"
+    override val tabLibrary = "المكتبة"
+    override val tabSettings = "الإعدادات"
+
+    override val statusIdle = "جاهز"
+    override val statusStarting = "جاري البدء"
+    override val statusRec = "يسجّل"
+    override val statusRecPartPrefix = "يسجّل • جزء "
+    override val hintStartingCamera = "جاري تشغيل الكاميرا..."
+    override val hintSafeToLock = "يمكنك قفل الشاشة أو فتح تطبيق آخر بأمان"
+    override val hintHeadless = "تسجيل خلفي بدون معاينة"
+    override val freeSuffix = "متاح"
+    override val widgetBannerText = "إضافة ويدجت 1×1 للشاشة الرئيسية"
+    override val widgetBannerAdd = "إضافة"
+    override val widgetBannerDismissDesc = "إخفاء الاقتراح"
+    override val backCamera = "الكاميرا الخلفية"
+    override val frontCamera = "الكاميرا الأمامية"
+    override val audioOn = "الصوت مفعل"
+    override val muted = "بدون صوت"
+    override val flashOn = "الفلاش يعمل"
+    override val flashOff = "الفلاش مغلق"
+    override val noFlash = "لا يوجد فلاش"
+
+    override val recordingsTitle = "التسجيلات"
+    override val privateVaultSubtitle = "حفظ خاص داخل التطبيق"
+    override val clipsCountLabel: (Int, String) -> String = { count, size -> "$count مقاطع • $size" }
+    override val refreshDesc = "تحديث"
+    override val noRecordingsTitle = "لا توجد تسجيلات بعد"
+    override val noRecordingsSubtitle = "تُحفظ الفيديوهات هنا بشكل خاص حتى تختار إضافتها للمعرض."
+    override val lensBackTag = "خلفية • "
+    override val lensFrontTag = "أمامية • "
+    override val inGalleryBadge = "في المعرض"
+    override val saveToGalleryDesc = "حفظ في المعرض"
+    override val shareDesc = "مشاركة"
+    override val deleteDesc = "حذف"
+    override val playDesc = "تشغيل"
+    override val deleteDialogTitle = "حذف التسجيل؟"
+    override val deleteDialogBody: (String) -> String = { name -> "هل تريد حذف $name من التطبيق؟ أي نسخة حفظتها في المعرض ستبقى كما هي." }
+    override val deleteConfirm = "حذف"
+    override val cancel = "إلغاء"
+
+    override val backDesc = "رجوع"
+    override val openExternalDesc = "فتح بمشغّل خارجي"
+    override val playbackErrorTitle = "تعذّر التشغيل"
+    override val playbackErrorFallback = "لا يمكن تشغيل هذا الفيديو."
+    override val openInExternalPlayer = "فتح بمشغّل خارجي"
+
+    override val settingsTitle = "الإعدادات"
+    override val languageSectionTitle = "اللغة"
+    override val languageLabel = "لغة التطبيق"
+    override val languageSubtitle = "التبديل الفوري بين العربية والإنجليزية"
+    override val videoQualitySectionTitle = "جودة الفيديو"
+    override val frameRateLabel = "معدل الإطارات"
+    override val fps60Unavailable = "60 إطار غير متاحة للكاميرا أو الدقة الحالية"
+    override val codecLabel = "الترميز (Codec)"
+    override val hevcSavingsSubtitle = "H.265 يوفّر ~30% من المساحة بنفس الوضوح"
+    override val hevcUnavailableSubtitle = "ترميز H.265 غير مدعوم على هذا الجهاز"
+    override val bitrateLabel = "جودة البت (Bitrate)"
+    override val currentTargetLabel: (String) -> String = { mbps -> "المعدل الحالي: $mbps Mbps" }
+    override val autoSplitSectionTitle = "التقسيم التلقائي"
+    override val segmentDurationLabel = "مدة كل مقطع"
+    override val segmentDurationSubtitle = "يقسم التسجيل الطويل تلقائياً حتى تبقى المقاطع سليمة إذا انقطع التسجيل."
+    override val widgetSectionTitle = "ويدجت الشاشة الرئيسية"
+    override val widgetQuickToggleLabel = "أيقونة التشغيل السريع 1×1"
+    override val widgetAdded = "مضافة"
+    override val widgetNotAdded = "غير مضافة"
+    override val widgetSectionSubtitle = "ابدأ أو أوقف التسجيل مباشرة من الشاشة الرئيسية بضغطة واحدة."
+    override val widgetAddButton = "إضافة ويدجت 1×1 للشاشة الرئيسية"
+    override val widgetAddAnotherButton = "إضافة ويدجت أخرى للشاشة الرئيسية"
+    override val notificationSectionTitle = "إشعار التسجيل"
+    override val notificationLabel = "إشعار شريط الحالة"
+    override val notificationVisible = "ظاهر"
+    override val notificationHidden = "مخفي"
+    override val notificationSubtitle = "يمكنك إخفاء إشعار التسجيل أو تعديله من إعدادات أندرويد، وسيستمر التسجيل بشكل طبيعي."
+    override val notificationOpenSettings = "إعدادات الإشعار"
+    override val batteryOptimizationLabel = "تحسين البطارية"
+    override val batteryUnrestricted = "غير مقيّد"
+    override val batteryRestricted = "مقيّد"
+    override val allowUnrestrictedBattery = "السماح بالبطارية بدون قيود"
+    override val openAppSettings = "فتح إعدادات التطبيق"
+    override val recommendedSetupHeader = "خطوات موصى بها لمرة واحدة:"
+    override val setupGuideTitle = "دليل الإعداد السريع"
+    override val setupGuideSubtitle = "مراجعة خطوات الأذونات والويدجت والبطارية والإشعار"
+    override val aboutTitle = "عن AceCam"
+    override val aboutSubtitle: (String) -> String = { version -> "v$version • المطور، الخصوصية والمصدر المفتوح" }
+
+    override val aboutDesc = "رفيقك الشخصي للأمان والخصوصية — يسجّل الفيديو بهدوء والشاشة مغلقة، يحميك بنظام استغاثة أوفلاين وموقع دقيق، وينبّهك قبل نفاد البطارية. أوفلاين 100%، بدون إعلانات، وخفيف جداً على البطارية."
+    override val offlineBadge = "أوفلاين 100%  •  بدون إعلانات  •  موفّر للبطارية"
+    override val aboutHighlightsHeader = "أبرز المميزات"
+    override val aboutHighlightsBody = "• تصوير في الخلفية والشاشة مغلقة بدون معاينة لتوفير البطارية وحرارة الهاتف.\n" +
+        "• ويدجت 1×1 للتسجيل السريع + ويدجت 1×1 مستقل للاستغاثة بحماية 3 ضغطات وعدّ تنازلي اختياري للإلغاء.\n" +
+        "• استغاثة أوفلاين مقاومة لحجب الشبكات: رسالتا SMS بدون روابط (الرسالة 1 نص الاستغاثة + الرسالة 2 إحداثيات GPS تُنسخ في خرائط جوجل) + واتساب اختياري برابط خرائط مباشر — بدون إرسال أي فيديو أبداً — مع خيار بدء التسجيل محلياً.\n" +
+        "• تنبيه انخفاض البطارية عند 15%: إشعار على هاتفك مع 3 هزات طويلة مميزة (+ SMS اختياري بآخر موقع).\n" +
+        "• خزنة خاصة تحفظ فيديوهاتك بأمان حتى تختار نقلها للمعرض."
+    override val developerHeader = "المطور"
+    override val developerBio = "مطور مستقل يركز على بناء أدوات أندرويد خفيفة، موثوقة، وتحترم الخصوصية بالكامل بدون أي تتبع أو اتصال بالإنترنت."
+    override val githubProfileTitle = "حساب GitHub"
+    override val sourceCodeTitle = "الكود المصدري والإصدارات"
+    override val reportIssueTitle = "الإبلاغ عن مشكلة"
+    override val reportIssueSubtitle = "فتح بلاغ خطأ أو اقتراح ميزة جديدة"
+    override val privacySectionHeader = "الأمان والخصوصية"
+    override val privacySectionBody = "تطبيق AceCam أوفلاين 100% — بدون أي صلاحية إنترنت، بدون إعلانات، وبدون أي تتبع. فيديوهاتك تبقى داخل هاتفك فقط، والـ GPS لا يعمل أبداً في الأوقات العادية بل لثوانٍ معدودة فقط لحظة الاستغاثة.\n\n" +
+        "الرخصة: رخصة MIT (© 2026 Mohammed Youssuf)"
+
+    override val onboardingTitle = "أهلاً بك في AceCam"
+    override val onboardingPurpose = "مصمم لأمانك الشخصي وراحة بالك — يسجّل الفيديو بهدوء والشاشة مغلقة، يرسل استغاثة سريعة بموقعك الدقيق بدون إنترنت، وينبّهك بهزة مميزة قبل نفاد بطاريتك. أوفلاين 100%، موفّر للبطارية، وبدون أي إعلانات."
+    override val onboardingStepsHeader = "خطوات الإعداد السريع (دقيقة واحدة)"
+    override val onboardingStep1Title = "1. السماح بالكاميرا والمايكروفون"
+    override val onboardingStep1Desc = "أساسي لكي يبدأ التسجيل فوراً عند الضغط على الزر أو الويدجت."
+    override val onboardingStep1Action = "سماح"
+    override val onboardingStep2Title = "2. إضافة ويدجت التسجيل 1×1"
+    override val onboardingStep2Desc = "ضغطة واحدة هادئة من الشاشة الرئيسية تبدأ وتوقف التسجيل فوراً بدون فتح التطبيق."
+    override val onboardingStep2Action = "إضافة"
+    override val onboardingStep3Title = "3. استثناء البطارية"
+    override val onboardingStep3Desc = "يضمن استمرار التسجيل والشاشة مغلقة دون أن يوقفه النظام — والتطبيق لا يستهلك بطارية أثناء التوقف."
+    override val onboardingStep3Action = "تفعيل"
+    override val onboardingStep4Title = "4. إخفاء إشعار التسجيل (اختياري)"
+    override val onboardingStep4Desc = "إذا كنت لا تريد ظهور إشعار التسجيل، يمكنك إيقافه من إعدادات إشعارات النظام."
+    override val onboardingStep4Action = "ضبط"
+    override val onboardingStep5Title = "5. إضافة ويدجت الاستغاثة 1×1 (اختياري)"
+    override val onboardingStep5Desc = "3 ضغطات سريعة مع اهتزاز ترسل استغاثة وموقعك عبر SMS وواتساب بأمان ضد الضغط بالخطأ. أضف رقم الطوارئ من الإعدادات."
+    override val onboardingStep5Action = "إضافة SOS"
+    override val onboardingDoneBadge = "تم"
+    override val onboardingOptionalBadge = "اختياري"
+    override val onboardingRecentsNote = "معلومة: يختفي التطبيق تلقائياً من قائمة التطبيقات المفتوحة أثناء التسجيل أو الاستغاثة، لا يستهلك بطارية وهو متوقف، وينبّهك بـ 3 هزات طويلة مميزة إذا انخفضت بطاريتك تحت 15%."
+    override val onboardingStartButton = "ابدأ الاستخدام"
+
+    override val noticeCameraPermRequired = "إذن الكاميرا مطلوب — يرجى تفعيله من إعدادات التطبيق."
+    override val noticeWidgetManualHint = "اضغط مطولاً على الشاشة الرئيسية ← الويدجت ← AceCam"
+    override val noticeNoShareApp = "لا يوجد تطبيق متاح لمشاركة هذا الفيديو."
+    override val noticeNoExternalPlayer = "لا يوجد مشغّل فيديو خارجي متاح."
+    override val noticeNoBrowser = "لا يوجد متصفح متاح لفتح الرابط."
+    override val noticeSavedToGallery = "تم الحفظ في المعرض (Movies/AceCam)"
+    override val noticeSavedFreshCopy = "تم حفظ نسخة جديدة في المعرض (Movies/AceCam)"
+    override val noticeExportFailed: (String) -> String = { err -> "فشل التصدير: $err" }
+    override val noticeRecordingDeleted = "تم حذف التسجيل"
+    override val noticeDeleteFailed = "تعذّر حذف الملف"
+    override val shareChooserTitle = "مشاركة الفيديو"
+    override val openVideoChooserTitle = "فتح الفيديو باستخدام"
+
+    override val bitrateBalanced = "متوازن"
+    override val bitrateHigh = "عالي"
+    override val splitOff = "إيقاف"
+    override val splitMinutes: (Int) -> String = { mins -> "$mins د" }
+
+    override val sosCountdownTitle = "جاري إرسال الاستغاثة"
+    override val sosCountdownSubtitle = "اضغط إلغاء إذا كان بالخطأ. قفل الشاشة سيواصل الإرسال بأمان."
+    override val sosCountdownCancel = "إلغاء الاستغاثة"
+    override val sosCountdownSendNow = "إرسال الآن"
+    override val sosLiveBannerText: (Int) -> String = { count -> "SOS Live نشط • تم إرسال $count تحديث موقع" }
+    override val sosLiveStopButton = "إيقاف"
+    override val sosSectionTitle = "الطوارئ والاستغاثة (أوفلاين)"
+    override val sosPhoneLabel = "رقم الطوارئ"
+    override val sosPhonePlaceholder = "+201012345678"
+    override val sosPhoneInvalidHint = "اكتب الرقم بكود الدولة (مثل +20...) لواتساب وSMS"
+    override val sosMessageLabel = "رسالة الاستغاثة"
+    override val sosMessagePlaceholder = "استغاثة عاجلة! أحتاج مساعدة فوراً، يرجى التواصل معي الآن."
+    override val sosWhatsAppLabel = "تطبيق واتساب"
+    override val sosAutoSmsLabel = "رسالة SMS تلقائية في الخلفية"
+    override val sosAutoSmsSubtitle = "ترسل رسالة نصية صامتة بدون إنترنت مع استمرار تسجيل الفيديو."
+    override val sosSmsPermGranted = "مفعّل"
+    override val sosSmsPermNeeded = "يحتاج إذن"
+    override val sosSmsAllowButton = "السماح بإذن الرسائل (SMS)"
+    override val sosSmsRestrictedHint = "في أندرويد 13–16 (تثبيت خارج المتجر): لو خيار SMS مقفول، افتح إعدادات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة أولاً."
+    override val sosIncludeGpsLabel = "تحديد الموقع الدقيق (GPS بمرحلتين)"
+    override val sosIncludeGpsSubtitle = "يبعت موقع سريع فوراً، ثم رسالة SMS ثانية بالموقع الدقيق لو كنت داخل مبنى."
+    override val sosGpsPermNeeded = "يحتاج إذن الموقع"
+    override val sosGpsAllowButton = "السماح بإذن الموقع (GPS)"
+    override val sosGpsOffWarning = "زر الموقع (Location) مغلق حالياً في الهاتف."
+    override val sosAutoRecordLabel = "بدء تسجيل الفيديو محلياً على الجهاز عند الاستغاثة"
+    override val sosAutoRecordSubtitle = "يبدأ التصوير بهدوء داخل خزنتك الخاصة عند تأكيد الاستغاثة (إذا لم يكن التسجيل يعمل بالفعل). يُحفظ الفيديو محلياً على جهازك فقط ولا يُرسل أبداً في رسائل الاستغاثة. أوقفه لفصل ويدجت التصوير وويدجت الاستغاثة 100%."
+    override val sosCountdownToggleLabel = "عدّ تنازلي 5 ثوانٍ مع زر إلغاء"
+    override val sosCountdownToggleSubtitle = "يعرض نافذة إلغاء سهلة بعد 3 ضغطات على ويدجت الاستغاثة."
+    override val sosLiveLabel = "تحديث الموقع الحي SOS Live (SMS)"
+    override val sosLiveSubtitle = "يرسل تحديثات موقع تلقائية كل عدة دقائق أثناء الطوارئ."
+    override val sosLiveOptionOff = "إيقاف"
+    override val sosLiveOption15 = "15د / كل 3د"
+    override val sosLiveOption30 = "30د / كل 5د"
+    override val sosWidgetLabel = "ويدجت الاستغاثة 1×1 (حماية 3 ضغطات)"
+    override val sosWidgetSubtitle = "أيقونة مستقلة: 3 ضغطات سريعة + اهتزاز ترسل نص الاستغاثة وموقعك فوراً (مع خيار بدء التسجيل محلياً)."
+    override val sosWidgetAddButton = "إضافة ويدجت الاستغاثة 1×1"
+    override val sosWidgetAddAnotherButton = "إضافة ويدجت استغاثة أخرى"
+    override val sosTestSafeButton = "تجربة آمنة (اهتزاز فقط)"
+    override val noticeSosTestDone = "تمت التجربة الآمنة بنجاح (لم تُرسل أي رسالة)"
+    override val noticeSosNeedPhone = "أضف رقم الطوارئ في الإعدادات أولاً"
+    override val sosCooldownWaitToast: (Long) -> String = { sec -> "مهلة حماية الاستغاثة نشطة — انتظر ${sec}ث" }
+
+    override val batteryAlertSectionTitle = "تنبيه انخفاض البطارية"
+    override val batteryAlertToggleLabel = "تنبيه محلي على الهاتف مع اهتزاز مميز"
+    override val batteryAlertToggleSubtitle = "ينبهك بإشعار و3 هزات طويلة مميزة (مختلفة عن الاستغاثة) مرة واحدة في كل دورة شحن."
+    override val batteryAlertThresholdLabel = "نسبة التنبيه"
+    override val batteryAlertSmsLabel = "إرسال SMS تلقائي بآخر موقع أيضاً"
+    override val batteryAlertSmsSubtitle = "يرسل رسالة نصية واحدة بآخر موقع لرقم الطوارئ قبل نفاد البطارية."
+    override val batteryAlertTestButton = "تجربة اهتزاز وإشعار البطارية"
+    override val noticeBatteryTestDone = "تمت تجربة إشعار واهتزاز انخفاض البطارية"
+
+    override val sendSosWhatsAppDesc = "إرسال لواتساب الطوارئ"
+
+    override val toggleOn = "مفعّل"
+    override val toggleOff = "إيقاف"
+
+    override val sosDispatchingStatus = "جاري تحديد الموقع وإرسال الاستغاثة..."
+    override val sosWhatsAppEnableLabel = "الاستغاثة عبر واتساب (نص + موقع)"
+    override val sosWhatsAppEnableSubtitle = "يفتح واتساب جاهزاً لإرسال النص ورابط الموقع فقط (بدون فيديو). أوقفه لـ SMS صامت في الخلفية فقط."
+    override val sosNoChannelWarning = "فعّل قناة واحدة على الأقل (واتساب أو SMS) لكي تعمل الاستغاثة."
+    override val sosPhoneEgyptHelper = "اختر كود أي دولة واكتب الرقم المحلي (بالصفر الأول أو بدونه)، أو الصق الرقم الدولي كاملاً."
+    override val sosPhoneZeroTwoWarning = "كود مصر الصحيح هو +20 (وليس 02). مثال: +201012345678"
+    override val sosPhoneReadyPreview: (String) -> String = { formatted -> "جاهز لواتساب وSMS: $formatted" }
+    override val sosSaveContactButton = "حفظ رقم ورسالة الطوارئ"
+    override val noticeSosContactSaved = "تم حفظ رقم ورسالة الطوارئ"
+    override val settingsHubRecordingTitle = "التصوير والجودة"
+    override val settingsHubSosTitle = "الطوارئ والاستغاثة (SOS)"
+    override val settingsHubSosNotSet = "غير مُعدّ بعد"
+    override val settingsHubSosReady: (String) -> String = { phone -> "جاهز • $phone" }
+    override val settingsHubBatteryTitle = "تنبيه انخفاض البطارية"
+    override val settingsHubBatterySummary: (Boolean, Int) -> String = { on, pct -> if (on) "مفعّل • تنبيه عند $pct%" else "متوقف" }
+    override val settingsHubPermissionsTitle = "الصلاحيات والويدجت والنظام"
+    override val settingsHubPermissionsSummary: (Int, Int) -> String = { granted, total -> "$granted من $total صلاحيات مفعّلة" }
+    override val permCameraMicTitle = "الكاميرا والمايكروفون"
+    override val permCameraMicSubtitle = "مطلوب لتسجيل الفيديو في الخلفية والشاشة مغلقة."
+    override val permNotificationsTitle = "الإشعارات"
+    override val permNotificationsSubtitle = "مطلوب لتنبيه انخفاض البطارية وحالة الاستغاثة."
+    override val permSmsTitle = "الرسائل التلقائية (SMS)"
+    override val permSmsSubtitle = "مطلوب لإرسال رسائل الطوارئ والبطارية بدون إنترنت."
+    override val permGpsTitle = "الموقع الدقيق (GPS)"
+    override val permGpsSubtitle = "يعمل لثوانٍ معدودة فقط لحظة الاستغاثة أو انخفاض البطارية."
+    override val permOpenLocationToggle = "تشغيل زر الموقع في الهاتف"
+    override val permOpenRestrictedSettings = "إعدادات التطبيق (الإعدادات المقيدة)"
+    override val permEnableButton = "تفعيل"
+    override val permGrantedBadge = "مفعّل"
+    override val permMissingBadge = "يحتاج تفعيل"
+    override val widgetsHubSectionTitle = "ويدجت الشاشة الرئيسية (1×1)"
+    override val playProtectNoteHeader = "ملاحظة حول Google Play Protect"
+    override val playProtectNoteBody = "لأن AceCam يُثبّت مباشرةً من GitHub (خارج متجر Google Play) ويطلب صلاحية إرسال SMS والموقع (GPS) للاستغاثة بدون إنترنت، قد يطلب Google Play Protect فحصاً روتينياً عند التثبيت لأول مرة. التطبيق لا يملك صلاحية الإنترنت نهائياً — مستحيل يتصل بأي خادم — وكوده مفتوح بالكامل على GitHub."
+
+    override val updatePopupTitle = "حان وقت التحقق من التحديثات"
+    override val updatePopupBody: (String) -> String = { version -> "مرّ 30 يوماً على استخدام الإصدار v$version. لأن التطبيق أوفلاين 100%، افتح رابط GitHub الآن للتأكد من عدم وجود تحديث أو إصلاح جديد." }
+    override val updatePopupOpenButton = "فتح GitHub والتحقق من التحديثات"
+    override val updatesSectionTitle = "التحديثات (أوفلاين 100%)"
+    override val checkUpdatesButton: (String) -> String = { version -> "التحقق من وجود تحديثات على GitHub (v$version)" }
+    override val checkUpdatesSubtitle = "يُذكّرك التطبيق تلقائياً كل 30 يوماً بفتح GitHub للتحقق من وجود تحديثات (بدون إنترنت وبدون تشغيل في الخلفية). نصيحة: اضغط Watch ← Releases على GitHub ليصلك إيميل تلقائي عند كل إصدار جديد."
+    override val aboutCheckUpdatesTitle = "التحقق من وجود تحديثات"
+    override val aboutCheckUpdatesSubtitle: (String) -> String = { version -> "الإصدار الحالي: v$version • فتح صفحة أحدث إصدار على GitHub" }
+    override val sosCountryPickerTitle = "اختر كود الدولة"
+    override val sosCountrySearchPlaceholder = "ابحث باسم الدولة أو الكود (+20)..."
+    override val sosSmsMapLinkLabel = "صيغة الموقع في رسائل SMS"
+    override val sosSmsMapLinkSubtitle = "افتراضياً، يرسل التطبيق رسالتين بدون روابط (SMS #1 نص الاستغاثة + SMS #2 إحداثيات GPS مع شرح النسخ في خرائط جوجل) لأن كثيراً من شبكات المحمول تحجب روابط https:// في SMS بصمت (بينما يرسل واتساب الرابط القابل للضغط بشكل طبيعي)."
+    override val sosSmsModeTwoStep = "+ رابط خرائط إضافي"
+    override val sosSmsModeCoordsOnly = "إحداثيات فقط (الأضمن — بدون روابط)"
+    override val sosDualSimWarning = "هاتفك بشريحتين ولم تحدد شريحة افتراضية للرسائل (SMS). حدد شريحة SMS افتراضية من إعدادات الشرائح حتى لا تفشل رسائل الطوارئ."
+    override val sosOpenSimSettingsButton = "فتح إعدادات الشرائح"
+    override val sosTestRealSmsButton = "اختبار إرسال SMS حقيقي"
+    override val sosTestRealSmsSending = "جاري إرسال رسالة الاختبار..."
+    override val sosTestRealSmsSuccess = "✓ تم قبول الرسالة من الشبكة — تأكد من وصولها للهاتف الآخر الآن."
+    override val sosTestRealSmsNoDefaultSim = "✗ فشل: لم يتم تحديد شريحة SMS افتراضية — افتح إعدادات الشرائح واختر شريحة."
+    override val sosTestRealSmsNoService = "✗ فشل: لا توجد شبكة محمول أو وضع الطيران مفعّل."
+    override val sosTestRealSmsFailed: (String) -> String = { reason -> "✗ رفضت الشبكة الإرسال ($reason) — تأكد من الرصيد وشريحة SMS الافتراضية." }
+    override val sosTestRealSmsNeedPerm = "فعّل إذن الرسائل (SMS) أولاً لتجربة الإرسال الحقيقي."
+
+    override val sosMessageCounterOk: (Int, Int) -> String = { count, max -> "$count / $max حرف • ✓ رسالة SMS واحدة" }
+    override val sosMessageCounterLimit: (Int, Int) -> String = { count, max -> "$count / $max حرف • الحد الأقصى لرسالة SMS واحدة" }
+    override val sosPreviewHeader = "معاينة رسائل SMS (ما سيصل للطرف الآخر)"
+    override val sosPreviewSms1Label = "SMS #1"
+    override val sosPreviewSms2Label = "SMS #2 (بعد 3 ثوانٍ)"
+    override val sosPreviewSms3Label = "SMS #3 (رابط اختياري، +3 ثوانٍ)"
+    override val sosMapsGuideTitle = "كيف يفتح الطرف الآخر موقعك من رسالة SMS؟"
+    override val sosMapsGuideStep1 = "1. انسخ رقم الإحداثيات من الرسالة الثانية (مثال: 30.04442,31.23571)."
+    override val sosMapsGuideStep2 = "2. افتح خرائط جوجل (Google Maps) أو خرائط أبل والصقه في شريط البحث."
+    override val sosMapsGuideStep3 = "3. اضغط بحث ← يظهر موقعك بدقة ~1 متر مع زر الاتجاهات (وتعمل حتى على الخرائط الأوفلاين)."
+    override val sosMapsGuideTip = "نصيحة: أخبر جهة الطوارئ بهذه الخطوة السريعة مسبقاً. نرسل الإحداثيات بدون روابط في SMS لتفادي حجب شبكات المحمول لروابط https:// تلقائياً (بينما يرسل واتساب الرابط القابل للضغط بشكل طبيعي)."
+}
+
+fun stringsFor(language: AppLanguage): AceStrings =
+    if (language == AppLanguage.ARABIC) ArabicStrings else EnglishStrings
+
+val LocalAceStrings = staticCompositionLocalOf<AceStrings> { EnglishStrings }
