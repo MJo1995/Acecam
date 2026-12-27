@@ -506,30 +506,34 @@ class SosDispatchService : Service() {
         showStopAction: Boolean,
         isLiveMode: Boolean
     ) {
-        val hasLocPerm = locationProvider.hasLocationPermission()
-        val serviceType = when {
-            hasLocPerm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            !hasLocPerm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
-            else -> 0
+        val notification = SosNotificationFactory.buildServiceNotification(
+            context = this,
+            contentText = contentText,
+            isArabic = isArabicCurrent,
+            showCancel = showCancel,
+            showStopAction = showStopAction,
+            isLiveMode = isLiveMode
+        )
+        val candidates = resolveForegroundServiceTypeCandidates(
+            hasLocationPermission = locationProvider.hasLocationPermission(),
+            sdkInt = Build.VERSION.SDK_INT
+        )
+        var started = false
+        for (serviceType in candidates) {
+            val ok = runCatching {
+                ServiceCompat.startForeground(
+                    this,
+                    SosNotificationFactory.NOTIFICATION_ID,
+                    notification,
+                    serviceType
+                )
+                true
+            }.getOrDefault(false)
+            if (ok) {
+                started = true
+                break
+            }
         }
-        val started = runCatching {
-            ServiceCompat.startForeground(
-                this,
-                SosNotificationFactory.NOTIFICATION_ID,
-                SosNotificationFactory.buildServiceNotification(
-                    context = this,
-                    contentText = contentText,
-                    isArabic = isArabicCurrent,
-                    showCancel = showCancel,
-                    showStopAction = showStopAction,
-                    isLiveMode = isLiveMode
-                ),
-                serviceType
-            )
-            true
-        }.getOrDefault(false)
         inForeground = started
     }
 
@@ -697,6 +701,24 @@ class SosDispatchService : Service() {
         internal const val AUTO_RECORD_WHATSAPP_HANDOFF_MS = 100L
         internal const val DUTY_CYCLE_MIN_INTERVAL_MINUTES = 10
         internal const val DUTY_CYCLE_MIN_SLEEP_MS = 60_000L
+
+        internal fun resolveForegroundServiceTypeCandidates(
+            hasLocationPermission: Boolean,
+            sdkInt: Int
+        ): List<Int> {
+            return when {
+                hasLocationPermission && sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                    listOf(
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
+                    )
+                hasLocationPermission && sdkInt >= Build.VERSION_CODES.Q ->
+                    listOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                !hasLocationPermission && sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                    listOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
+                else -> listOf(0)
+            }
+        }
 
         internal fun shouldDutyCycleWakeLock(duration: SosLiveDuration): Boolean {
             return duration.intervalMinutes >= DUTY_CYCLE_MIN_INTERVAL_MINUTES

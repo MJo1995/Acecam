@@ -654,7 +654,7 @@ object EnglishStrings : AceStrings {
     override val powerTriggerSummaryRecord = "4 rapid presses start or stop recording"
     override val powerTriggerSectionTitle = "Power Button (4 Presses)"
     override val powerTriggerModeLabel = "Shortcut Action"
-    override val powerTriggerModeSubtitle = "Press the power button 4 times within 5s — works with screen on or locked."
+    override val powerTriggerModeSubtitle = "Press the power button 4 times at a steady pace within 5s (let the screen toggle off/on each press) — works with screen on or locked."
     override val powerTriggerOptionOff = "Off"
     override val powerTriggerOptionSos = "SOS Alert"
     override val powerTriggerOptionRecord = "Record"
@@ -668,7 +668,7 @@ object EnglishStrings : AceStrings {
     override val powerTriggerSosAutoRecordBodyGranted = "4 power presses will trigger SOS and also start local video recording automatically (per your SOS settings)."
     override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 power presses will send SOS. Allow 'Display over other apps' so auto-recording can also start while the screen is off."
     override val powerTriggerNoteTitle = "Quick Note"
-    override val powerTriggerNoteBody = "Disable your phone's 'Double-press power for camera' shortcut if enabled so it doesn't interrupt 4 presses. Uses a lightweight listener that does not run when Off."
+    override val powerTriggerNoteBody = "Press at a steady rhythm (about 1 press per second) rather than ultra-fast clicks so the screen completes each off/on toggle. Disable your phone's 'Double-press power for camera' shortcut if enabled so it doesn't interrupt 4 presses. Uses a lightweight listener that does not run when Off."
 }
 
 object ArabicStrings : AceStrings {
@@ -968,7 +968,7 @@ object ArabicStrings : AceStrings {
     override val powerTriggerSummaryRecord = "4 ضغطات سريعة لبدء وإيقاف التصوير"
     override val powerTriggerSectionTitle = "اختصار زر الباور (4 ضغطات)"
     override val powerTriggerModeLabel = "وظيفة الاختصار"
-    override val powerTriggerModeSubtitle = "اضغط زر الباور 4 مرات متتالية خلال 5 ثوانٍ — يعمل والشاشة مفتوحة أو مقفولة."
+    override val powerTriggerModeSubtitle = "اضغط زر الباور 4 مرات بإيقاع متوسط خلال 5 ثوانٍ (اترك الشاشة تطفي وتنوّر في كل ضغطة) — يعمل والشاشة مفتوحة أو مقفولة."
     override val powerTriggerOptionOff = "إيقاف"
     override val powerTriggerOptionSos = "استغاثة SOS"
     override val powerTriggerOptionRecord = "بدء وإيقاف التصوير"
@@ -982,7 +982,7 @@ object ArabicStrings : AceStrings {
     override val powerTriggerSosAutoRecordBodyGranted = "4 ضغطات باور ستُطلق الاستغاثة وتبدأ التصوير محليًا تلقائيًا أيضًا (حسب إعدادات الطوارئ)."
     override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 ضغطات باور سترسل الاستغاثة. فعّل إذن «الظهور فوق التطبيقات» حتى يبدأ التصوير التلقائي أيضًا والشاشة مقفولة."
     override val powerTriggerNoteTitle = "ملاحظة سريعة"
-    override val powerTriggerNoteBody = "عطّل اختصار «ضغطتين باور للكاميرا» من إعدادات الهاتف لو كان مفعّلًا حتى لا يقاطع الـ 4 ضغطات. الميزة تستخدم خدمة خفيفة جدًا ولا تعمل عند الإيقاف."
+    override val powerTriggerNoteBody = "اضغط بإيقاع متوسط (حوالي ضغطة كل ثانية) بدلاً من النقرات الخاطفة المتلاحقة حتى تكمل الشاشة كل إطفاء وتشغيل. عطّل اختصار «ضغطتين باور للكاميرا» من إعدادات الهاتف لو كان مفعّلًا حتى لا يقاطع الـ 4 ضغطات. الميزة تستخدم خدمة خفيفة جدًا ولا تعمل عند الإيقاف."
 }
 
 fun stringsFor(language: AppLanguage): AceStrings =
