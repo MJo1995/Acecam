@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.2.9"
+      APP_VERSION: "1.3.0"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,35 +73,33 @@ jobs:
           cat <<'EOF' > release-notes.md
           <div dir="rtl">
 
-          ### AceCam v1.2.9 — أمانك الشخصي في جيبك، بدون إنترنت
+          ### AceCam v1.3.0 — أمانك الشخصي في جيبك، بدون إنترنت
 
           تطبيق أمان شخصي لأندرويد يجمع في مكان واحد: **تصوير فيديو بهدوء والشاشة مغلقة**، **استغاثة فورية بموقعك الدقيق عبر الرسائل النصية (SMS)** بدون إنترنت، و**تنبيه ذكي قبل نفاد البطارية** — معزول تماماً عن الإنترنت وبدون إعلانات.
 
-          **أبرز ما يقدمه هذا الإصدار:**
-          - **تصوير سري وآمن والشاشة مغلقة:** لا يظهر التطبيق في قائمة التطبيقات المفتوحة أثناء التصوير ليبقى سرياً وآمناً، ويتيح لك توثيق المواقف الخطرة والشاشة مغلقة تماماً بدون الحاجة لمسك الهاتف بوضعية التصوير (داخل خزنة خاصة على هاتفك فقط).
-          - **دعم رقمين للطوارئ:** يستقبل الشخصان معاً رسائل الاستغاثة وتحديثات الموقع وتنبيهات البطارية والشحن تلقائياً وبسرعة.
-          - **الرسائل النصية (SMS) هي الأولوية الأولى:** تعمل تلقائياً بدون إنترنت، مع بقاء واتساب اختيارياً ومقفلاً افتراضياً حتى تفعّله بنفسك.
-          - **موقع أدق وتحسين مستمر أثناء الطوارئ:** يحدّد موقعك بدقة عالية من البداية، وطالما الاستغاثة مستمرة يواصل تحسين الموقع وإرسال التحديثات (حتى 8 ساعات) — ويتوقف فوراً بمجرد الضغط على **«إيقاف»**.
-          - **تجربة إعدادات أوضح وأبسط:** واجهة محسّنة لإضافة رقمي الطوارئ وزر حفظ واضح يبيّن حالة الحفظ مباشرةً، مع اهتزاز موثوق للويدجت وتنبيه البطارية.
+          **أبرز ما يقدمه الإصدار v1.3.0:**
+          - **الموثوقية والبطارية:** معالجة تنبيهات البطارية بدون تجمد (ANR-free)، وحماية إرسال SMS المستمرة عبر إعادة التشغيل مع حجز حصة مخصّصة لرسائل SOS، وتوقيت أحادي الاتجاه للبث المباشر مع إدارة ذكية للـ WakeLock، وإلغاء أكثر أماناً للعمليات المتزامنة.
+          - **الأداء والذاكرة:** نقل فحص الملفات ومساحة التخزين في `RecordingService` إلى مسار I/O خلفي، مع تخزين مؤقت للبيانات الوصفية والصور المصغّرة بحد 8 ميجابايت (LRU) داخل المكتبة الخاصة.
+          - **إعادة تصميم الواجهة:** قائمة جانبية للإعدادات مع شارات حالة حيّة، وبطاقة مدمجة للغة والتحديثات، وشاشة SOS بثلاث تبويبات (جهات الاتصال / القنوات / الاختبار)، وأوصاف أقصر للإعدادات، وإشارة هادئة للمطوّر.
+          - **تشديد R8 والبنية البرمجية:** إحكام قواعد ProGuard للمكوّنات المصرّح بها في الـ Manifest وتقسيم وحدات SOS والواجهة بشكل أوضح، مع الحفاظ التام على العمل بدون إنترنت (صفر أذونات `INTERNET`).
 
-          حمّل ملف **`AceCam-v1.2.9-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
+          حمّل ملف **`AceCam-v1.3.0-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
 
           </div>
 
           ---
 
-          ### AceCam v1.2.9 — Calm, 100% Offline Personal Safety
+          ### AceCam v1.3.0 — Calm, 100% Offline Personal Safety
 
           A privacy-first Android safety app that brings together **discreet screen-off video recording**, **instant offline SMS SOS with your exact location**, and **smart low-battery & safe-charging alerts** — completely offline with zero ads.
 
-          **Highlights in v1.2.9:**
-          - **Discreet Screen-Off Recording:** Automatically hides from Recent Apps so recording stays discreet and safe, letting you document dangerous situations with the screen off without holding the phone like a camera (saved strictly in your private in-app vault).
-          - **2 Trusted Emergency Contacts:** Both numbers automatically receive SOS alerts, location updates, and low-battery/charging messages.
-          - **Offline SMS First (WhatsApp Optional):** Silent background SMS is the primary channel out of the box; WhatsApp stays off by default until you choose to enable it.
-          - **Sharper, Continuously Improving Location:** Fast high-accuracy initial location that keeps improving while SOS stays active (up to 8 hours) and stops the moment you tap **Stop**.
-          - **Cleaner Emergency Contacts Setup:** Smooth dual-number input with a clear Save state, alongside reliable widget & battery alerts.
+          **Highlights in v1.3.0:**
+          - **Reliability & Battery:** ANR-free battery alert handling, reboot-safe SMS burst guard (reserving SOS quota), monotonic SOS Live timing with WakeLock duty-cycling, and safer coroutine cancellation.
+          - **Performance & Memory:** Background I/O file/storage ticker in `RecordingService`, plus metadata & 8 MB LRU thumbnail caching in the private Library.
+          - **UI/UX Redesign:** Settings navigation drawer with live status badges, compact Language & Updates card, 3-tab SOS screen (Contacts / Channels / Test), shorter settings descriptions, and subtle developer attribution.
+          - **R8 Hardening & Architecture:** Tightened ProGuard keep rules for exact manifest components and modular SOS/UI decomposition while staying 100% offline (zero `INTERNET` permissions).
 
-          Download **`AceCam-v1.2.9-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
+          Download **`AceCam-v1.3.0-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
