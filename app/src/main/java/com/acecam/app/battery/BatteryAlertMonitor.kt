@@ -19,6 +19,7 @@ import com.acecam.app.sos.SosLocationSnapshot
 import com.acecam.app.sos.SosMessageBuilder
 import com.acecam.app.sos.SosSmsSender
 import com.acecam.app.sos.SosVibrationPatterns
+import com.acecam.app.util.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -163,7 +164,7 @@ object BatteryAlertMonitor {
                         scheduleLiveChargerVerification(appCtx)
                     } else {
                         liveScope.launch {
-                            runCatching { checkAndAlert(appCtx, intent) }
+                            runCatchingCancellable { checkAndAlert(appCtx, intent) }
                         }
                     }
                 }
@@ -189,13 +190,13 @@ object BatteryAlertMonitor {
             st.alertedInCurrentCycle && !st.chargerNotifiedInCurrentCycle
         }
         if (!needsNotice) {
-            liveScope.launch { runCatching { checkAndAlert(appCtx) } }
+            liveScope.launch { runCatchingCancellable { checkAndAlert(appCtx) } }
             return
         }
         synchronized(receiverLock) {
             pendingChargerVerifyJob?.cancel()
             pendingChargerVerifyJob = liveScope.launch {
-                runCatching { checkAfterChargerConnected(appCtx) }
+                runCatchingCancellable { checkAfterChargerConnected(appCtx) }
             }
         }
     }
@@ -309,7 +310,8 @@ object BatteryAlertMonitor {
                     SosSmsSender.sendSosSmsToRecipients(
                         context = appCtx,
                         rawPhones = recipients,
-                        messages = smsMessages
+                        messages = smsMessages,
+                        isSos = false
                     )
                 }
             }
@@ -336,7 +338,8 @@ object BatteryAlertMonitor {
                     SosSmsSender.sendSosSmsToRecipients(
                         context = appCtx,
                         rawPhones = recipients,
-                        messages = smsMessages
+                        messages = smsMessages,
+                        isSos = false
                     )
                 }
             }

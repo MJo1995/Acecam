@@ -18,12 +18,17 @@ import com.acecam.app.ui.theme.AceColors
 internal fun BatteryAlertSubPage(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenDrawer: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val sosConfig = state.sosConfig
 
-    SubPageContainer(title = s.settingsHubBatteryTitle, onBack = onBack) {
+    SubPageContainer(
+        title = s.settingsHubBatteryTitle,
+        onBack = onBack,
+        onOpenDrawer = onOpenDrawer
+    ) {
         SettingsCard(title = s.batteryAlertSectionTitle) {
             SettingLabel(
                 title = s.batteryAlertToggleLabel,

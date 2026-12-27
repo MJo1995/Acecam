@@ -16,7 +16,8 @@ import java.util.Locale
 internal fun RecordingQualitySubPage(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenDrawer: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val config = state.config
@@ -24,7 +25,11 @@ internal fun RecordingQualitySubPage(
     val isRecording = state.isRecording
     val bitrateMbps = "%.1f".format(Locale.US, config.computeVideoBitrate() / 1_000_000.0)
 
-    SubPageContainer(title = s.settingsHubRecordingTitle, onBack = onBack) {
+    SubPageContainer(
+        title = s.settingsHubRecordingTitle,
+        onBack = onBack,
+        onOpenDrawer = onOpenDrawer
+    ) {
         SettingsCard(title = s.videoQualitySectionTitle) {
             SettingLabel(
                 title = s.frameRateLabel,

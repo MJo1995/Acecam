@@ -13,6 +13,7 @@ import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -80,7 +81,8 @@ object SosSmsSender {
         context: Context,
         rawPhone: String,
         message: String,
-        timeoutMs: Long = 10_000L
+        timeoutMs: Long = 10_000L,
+        isSos: Boolean = true
     ): SmsSendResult {
         val appCtx = context.applicationContext
         if (!hasSmsPermission(appCtx)) return SmsSendResult.PermissionMissing
@@ -92,6 +94,9 @@ object SosSmsSender {
             ?: return SmsSendResult.Failed("SMS service unavailable")
         val parts = safeDivideMessage(smsManager, message)
         if (parts.isEmpty()) return SmsSendResult.Failed("Empty message parts")
+        if (!SmsBurstGuard.tryAcquire(appCtx, parts.size, isSos = isSos)) {
+            return SmsSendResult.Failed("SMS_BURST_LIMIT")
+        }
 
         val sendId = requestCounter.incrementAndGet()
         val action = "${appCtx.packageName}.SMS_SENT_$sendId"
@@ -144,6 +149,8 @@ object SosSmsSender {
 
             // If modem takes > timeoutMs to ACK, assume submitted so SOS flow never stalls indefinitely
             withTimeoutOrNull(timeoutMs) { completion.await() } ?: SmsSendResult.Sent
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: SecurityException) {
             SmsSendResult.PermissionMissing
         } catch (e: Exception) {
@@ -164,7 +171,8 @@ object SosSmsSender {
         context: Context,
         rawPhone: String,
         messages: List<String>,
-        delayBetweenMs: Long = DEFAULT_SEQUENCE_DELAY_MS
+        delayBetweenMs: Long = DEFAULT_SEQUENCE_DELAY_MS,
+        isSos: Boolean = true
     ): SmsSequenceResult {
         val nonBlank = messages.map { it.trim() }.filter { it.isNotEmpty() }
         if (nonBlank.isEmpty()) {
@@ -173,7 +181,7 @@ object SosSmsSender {
         }
 
         val results = ArrayList<SmsSendResult>(nonBlank.size)
-        val firstRes = sendSmsVerified(context, rawPhone, nonBlank[0])
+        val firstRes = sendSmsVerified(context, rawPhone, nonBlank[0], isSos = isSos)
         results.add(firstRes)
         if (firstRes !is SmsSendResult.Sent || nonBlank.size == 1) {
             return SmsSequenceResult(primaryResult = firstRes, results = results)
@@ -181,7 +189,7 @@ object SosSmsSender {
 
         for (index in 1 until nonBlank.size) {
             delay(delayBetweenMs)
-            val nextRes = sendSmsVerified(context, rawPhone, nonBlank[index])
+            val nextRes = sendSmsVerified(context, rawPhone, nonBlank[index], isSos = isSos)
             results.add(nextRes)
         }
         return SmsSequenceResult(primaryResult = firstRes, results = results)
@@ -196,7 +204,8 @@ object SosSmsSender {
         context: Context,
         rawPhones: List<String>,
         messages: List<String>,
-        delayBetweenMs: Long = DEFAULT_SEQUENCE_DELAY_MS
+        delayBetweenMs: Long = DEFAULT_SEQUENCE_DELAY_MS,
+        isSos: Boolean = true
     ): SmsSequenceResult {
         val recipients = SosPhoneFormatter.resolveDistinctPhones(*rawPhones.toTypedArray())
         if (recipients.isEmpty()) {
@@ -204,7 +213,7 @@ object SosSmsSender {
             return SmsSequenceResult(primaryResult = invalid, results = listOf(invalid))
         }
         if (recipients.size == 1) {
-            return sendSosSmsSequence(context, recipients[0], messages, delayBetweenMs)
+            return sendSosSmsSequence(context, recipients[0], messages, delayBetweenMs, isSos = isSos)
         }
 
         val nonBlank = messages.map { it.trim() }.filter { it.isNotEmpty() }
@@ -228,7 +237,7 @@ object SosSmsSender {
                     delay(stepDelayMs)
                 }
                 isFirstTransmission = false
-                val res = sendSmsVerified(context, phone, msg)
+                val res = sendSmsVerified(context, phone, msg, isSos = isSos)
                 results.add(res)
                 if (res is SmsSendResult.Sent) {
                     anySentThisStep = true

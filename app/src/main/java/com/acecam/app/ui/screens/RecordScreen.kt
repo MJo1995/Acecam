@@ -69,7 +69,8 @@ fun RecordScreen(
     onSelectLens: (CameraLens) -> Unit,
     onSelectResolution: (VideoResolution) -> Unit,
     onToggleAudio: () -> Unit,
-    onToggleFlash: () -> Unit
+    onToggleFlash: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val isRecording = runtimeState.isRecording
@@ -100,11 +101,22 @@ fun RecordScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "AceCam",
-                style = MaterialTheme.typography.headlineMedium,
-                color = AceColors.TextPrimary
-            )
+            Column {
+                Text(
+                    text = "AceCam",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = AceColors.TextPrimary
+                )
+                Text(
+                    text = s.developerSignature,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AceColors.TextMuted,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onOpenAbout)
+                        .padding(vertical = 2.dp)
+                )
+            }
             StatusPill(
                 isRecording = isRecording,
                 isStarting = runtimeState.isStarting,

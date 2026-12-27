@@ -1,8 +1,7 @@
 package com.acecam.app.sos
 
 import android.Manifest
-import android.app.Notification
-import android.app.NotificationChannel
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -14,16 +13,15 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
-import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.acecam.app.AceCamApp
-import com.acecam.app.MainActivity
-import com.acecam.app.R
 import com.acecam.app.data.SettingsRepository
 import com.acecam.app.service.RecordingService
 import com.acecam.app.service.RecordingStateHolder
+import com.acecam.app.util.runCatchingCancellable
 import com.acecam.app.widget.AceCamSosWidgetProvider
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,7 +29,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -40,9 +37,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Isolated service for SOS countdown, 2-stage accurate GPS, automatic SMS, BAL-safe text-only
  * WhatsApp launch, optional local-only auto-record coordination, and optional SOS Live SMS updates.
  *
- * SOS NEVER sends any video — messages are strictly fast text + Google Maps GPS link.
- * Completely independent from RecordingService (separate notification ID 1002 & service type)
- * so video recording is NEVER interrupted or risked.
+ * Delegates notification construction to [SosNotificationFactory] and live/refinement tracking loops
+ * to [SosLiveLoopRunner]. Completely independent from [RecordingService] so video recording is
+ * never interrupted or risked.
  */
 class SosDispatchService : Service() {
 
@@ -51,6 +48,7 @@ class SosDispatchService : Service() {
     private lateinit var notificationManager: NotificationManager
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var locationProvider: SosLocationProvider
+    private lateinit var liveLoopRunner: SosLiveLoopRunner
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var activeJob: Job? = null
@@ -59,6 +57,9 @@ class SosDispatchService : Service() {
     private var isCountdownRunning: Boolean = false
     private var isDispatchRunning: Boolean = false
 
+    @Volatile
+    private var liveSleepWakeup: CompletableDeferred<Unit>? = null
+
     override fun onCreate() {
         super.onCreate()
         isServiceAlive = true
@@ -66,7 +67,15 @@ class SosDispatchService : Service() {
         settingsRepository = AceCamApp.settingsRepository(applicationContext)
         locationProvider = SosLocationProvider(applicationContext)
         isArabicCurrent = settingsRepository.isArabicSync()
-        ensureNotificationChannel(this)
+        liveLoopRunner = SosLiveLoopRunner(
+            appContext = applicationContext,
+            locationProvider = locationProvider,
+            isActiveCheck = { serviceScope.isActive },
+            onUpdateNotification = ::updateNotificationIfForeground,
+            onAcquireWakeLock = ::acquireWakeLock,
+            onSleepUntilNextTick = ::sleepUntilNextLiveTick
+        )
+        SosNotificationFactory.ensureNotificationChannel(this)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -75,10 +84,10 @@ class SosDispatchService : Service() {
         isArabicCurrent = settingsRepository.isArabicSync()
         when (intent?.action) {
             ACTION_CANCEL_COUNTDOWN -> {
-                activeJob?.cancel()
-                activeJob = null
                 isCountdownRunning = false
                 isDispatchRunning = false
+                activeJob?.cancel()
+                activeJob = null
                 SosTapGuard.clearCooldown(applicationContext)
                 SosStateHolder.resetIdle(
                     if (isArabicCurrent) "تم إلغاء الاستغاثة" else "SOS cancelled"
@@ -89,10 +98,10 @@ class SosDispatchService : Service() {
             }
 
             ACTION_STOP_LIVE -> {
-                activeJob?.cancel()
-                activeJob = null
                 isCountdownRunning = false
                 isDispatchRunning = false
+                activeJob?.cancel()
+                activeJob = null
                 // Explicit stop clears cooldown so user can immediately start a new SOS if needed
                 SosTapGuard.clearCooldown(applicationContext)
                 SosStateHolder.resetIdle(
@@ -146,6 +155,16 @@ class SosDispatchService : Service() {
                 return START_NOT_STICKY
             }
 
+            ACTION_LIVE_WAKEUP -> {
+                if (isDispatchRunning && serviceScope.isActive) {
+                    acquireWakeLock(DEFAULT_WAKELOCK_MS)
+                    liveSleepWakeup?.complete(Unit)
+                } else if (!isCountdownRunning && !isDispatchRunning) {
+                    stopCleanly()
+                }
+                return START_NOT_STICKY
+            }
+
             else -> {
                 stopCleanly()
                 return START_NOT_STICKY
@@ -189,7 +208,7 @@ class SosDispatchService : Service() {
             // automatically cancelled if user taps Cancel.
             val warmupJob = if (cfg.includeGps) {
                 launch {
-                    runCatching {
+                    runCatchingCancellable {
                         locationProvider.fetchQuickLocation(timeoutMs = totalSeconds * 1_000L)
                     }
                 }
@@ -311,6 +330,9 @@ class SosDispatchService : Service() {
             if (!autoRecordDispatchedToFg) {
                 runCatching { RecordingService.start(applicationContext) }
             }
+            if (cfg.whatsAppEnabled) {
+                delay(AUTO_RECORD_WHATSAPP_HANDOFF_MS)
+            }
         }
 
         // Stage 1: Fast yet accurate GPS (<= 5s, or 0ms if countdown pre-warmed / fresh <= 20m cached)
@@ -361,7 +383,13 @@ class SosDispatchService : Service() {
             launchedWhatsAppByFg = SosStateHolder.emitWhatsAppLaunch(waIntent)
             if (!launchedWhatsAppByFg) {
                 val directOk = runCatching { startActivity(waIntent); true }.getOrDefault(false)
-                postWhatsAppTapNotification(waIntent, isArabic, !directOk)
+                SosNotificationFactory.postWhatsAppTapNotification(
+                    context = this,
+                    notificationManager = notificationManager,
+                    waIntent = waIntent,
+                    isArabic = isArabic,
+                    failedDirect = !directOk
+                )
             }
         }
 
@@ -393,9 +421,7 @@ class SosDispatchService : Service() {
 
         val liveDuration = cfg.sosLiveDuration
         if (canRefineOrTrackSms && liveDuration != SosLiveDuration.OFF) {
-            // Active SOS Live session: continuously refines GPS accuracy between scheduled updates
-            // until pinpoint lock is reached, and sends periodic updates until duration ends or Stop.
-            runSosLiveLoop(
+            liveLoopRunner.runSosLiveLoop(
                 recipients = recipients,
                 duration = liveDuration,
                 initialFix = quickLocation.snapshot,
@@ -403,6 +429,11 @@ class SosDispatchService : Service() {
                 includeMapLink = cfg.smsIncludeMapLink,
                 isArabic = isArabic
             )
+            SosStateHolder.resetIdle(
+                if (isArabic) "انتهى التحديث الحي للطوارئ (SOS Live)" else "SOS Live tracking finished"
+            )
+            AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
+            stopCleanly()
             return
         }
 
@@ -411,7 +442,7 @@ class SosDispatchService : Service() {
         if (canRefineOrTrackSms &&
             (quickLocation.snapshot == null || !SosLocationEvaluator.isImmediatelyUsable(quickLocation.snapshot))
         ) {
-            runBoundedRefinementWindow(
+            liveLoopRunner.runBoundedRefinementWindow(
                 recipients = recipients,
                 initialFix = quickLocation.snapshot,
                 initialSentElapsedMs = initialSentElapsedMs,
@@ -449,273 +480,6 @@ class SosDispatchService : Service() {
         stopCleanly()
     }
 
-    private fun postWhatsAppTapNotification(waIntent: Intent, isArabic: Boolean, failedDirect: Boolean) {
-        val pi = PendingIntent.getActivity(
-            this,
-            19,
-            waIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val title = if (isArabic) "اضغط لفتح واتساب وإرسال الاستغاثة" else "Tap to Open WhatsApp & Send SOS"
-        val body = if (isArabic) {
-            if (failedDirect) "اضغط هنا لإرسال رسالة الاستغاثة جاهزة عبر واتساب"
-            else "رسالة الاستغاثة جاهزة على واتساب عند فتح الشاشة"
-        } else {
-            if (failedDirect) "Tap here to send your pre-filled SOS on WhatsApp"
-            else "Your SOS message is ready on WhatsApp when you unlock"
-        }
-        val notif = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_record)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .build()
-        runCatching { notificationManager.notify(NOTIFICATION_ID_WA_FALLBACK, notif) }
-    }
-
-    /**
-     * When SOS Live is OFF but the initial fix was missing or coarse (>20m), keeps improving GPS
-     * for up to 90s (with a visible Stop button) and exits early once pinpoint accuracy is sent.
-     */
-    private suspend fun runBoundedRefinementWindow(
-        recipients: List<String>,
-        initialFix: SosLocationSnapshot?,
-        initialSentElapsedMs: Long,
-        includeMapLink: Boolean,
-        isArabic: Boolean
-    ) {
-        var lastSentFix = initialFix
-        var lastSentElapsedMs = initialSentElapsedMs
-        var refinementsSent = 0
-
-        SosStateHolder.update {
-            it.copy(
-                isCountdownActive = false,
-                isDispatching = false,
-                isLiveTrackingActive = true,
-                liveUpdatesSent = 0,
-                liveEndsAtMs = System.currentTimeMillis() + STANDALONE_REFINEMENT_MS
-            )
-        }
-        AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
-
-        updateNotificationIfForeground(
-            contentText = if (isArabic) {
-                "جاري تحسين دقة الموقع تلقائياً — اضغط إيقاف للإنهاء"
-            } else {
-                "Refining exact GPS location — tap Stop to end"
-            },
-            showCancel = false,
-            showStopAction = true,
-            isLiveMode = false
-        )
-
-        withTimeoutOrNull(STANDALONE_REFINEMENT_MS) {
-            locationProvider.streamLocationUpdates(minTimeMs = 2_000L)
-                .transformWhile { candidate ->
-                    emit(candidate)
-                    lastSentFix?.let { !SosLocationEvaluator.isPinpoint(it) } ?: true
-                }
-                .collect { candidate ->
-                    val nowElapsed = SystemClock.elapsedRealtime()
-                    if (SosLocationEvaluator.shouldSendProgressiveImprovement(
-                            lastSent = lastSentFix,
-                            candidate = candidate,
-                            nowElapsedMs = nowElapsed,
-                            lastSentElapsedMs = lastSentElapsedMs,
-                            refinementsSentInWindow = refinementsSent
-                        )
-                    ) {
-                        val followUpMessages = buildList {
-                            add(
-                                SosMessageBuilder.buildSmsFollowUpGpsMessage(
-                                    latitude = candidate.latitude,
-                                    longitude = candidate.longitude,
-                                    isArabic = isArabic
-                                )
-                            )
-                            if (includeMapLink) {
-                                add(SosMessageBuilder.buildSmsMapLinkMessage(candidate.latitude, candidate.longitude))
-                            }
-                        }
-                        SosSmsSender.sendSosSmsToRecipients(
-                            context = applicationContext,
-                            rawPhones = recipients,
-                            messages = followUpMessages
-                        )
-                        lastSentFix = candidate
-                        lastSentElapsedMs = SystemClock.elapsedRealtime()
-                        refinementsSent += 1
-                        SosStateHolder.update { it.copy(liveUpdatesSent = refinementsSent) }
-                    }
-                }
-        }
-    }
-
-    private suspend fun runSosLiveLoop(
-        recipients: List<String>,
-        duration: SosLiveDuration,
-        initialFix: SosLocationSnapshot?,
-        initialSentElapsedMs: Long,
-        includeMapLink: Boolean,
-        isArabic: Boolean
-    ) {
-        acquireWakeLock(computeWakeLockTimeoutMs(duration))
-
-        val intervalMs = duration.intervalMinutes * 60_000L
-        val endsAtMs = System.currentTimeMillis() + (duration.minutes * 60_000L)
-        var updatesSent = 0
-        var lastSentFix = initialFix
-        var lastSentElapsedMs = initialSentElapsedMs
-
-        SosStateHolder.update {
-            it.copy(
-                isCountdownActive = false,
-                isDispatching = false,
-                isLiveTrackingActive = true,
-                liveUpdatesSent = 0,
-                liveEndsAtMs = endsAtMs
-            )
-        }
-        AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
-
-        val intervalText = formatLiveIntervalText(duration.intervalMinutes, isArabic)
-        updateNotificationIfForeground(
-            contentText = if (isArabic) {
-                "SOS Live نشط ($intervalText) — اضغط إيقاف للإنهاء"
-            } else {
-                "SOS Live active ($intervalText) — tap Stop to end"
-            },
-            showCancel = false,
-            showStopAction = true,
-            isLiveMode = true
-        )
-
-        while (serviceScope.isActive && System.currentTimeMillis() < endsAtMs) {
-            val nextTickTargetMs = (System.currentTimeMillis() + intervalMs).coerceAtMost(endsAtMs)
-            // With 2 contacts, allow up to 2 progressive refinements per window (instead of 3)
-            // so total SMS stays safely below Android's 30 SMS / 30 min system rate limit.
-            var refinementsInWindow = if (recipients.size > 1) 1 else 0
-
-            // Between scheduled ticks: if we don't yet have a pinpoint (<=12m) fix, continuously
-            // refine GPS for up to 2 minutes (or until pinpoint lock is sent), then let GPS sleep.
-            val needsProgressiveRefinement = lastSentFix == null || !SosLocationEvaluator.isPinpoint(lastSentFix)
-            val windowRemainingMs = (nextTickTargetMs - System.currentTimeMillis()).coerceAtLeast(0L)
-            if (needsProgressiveRefinement && windowRemainingMs > 10_000L) {
-                val refineBudgetMs = minOf(windowRemainingMs - 5_000L, LIVE_REFINEMENT_WINDOW_MS)
-                withTimeoutOrNull(refineBudgetMs) {
-                    locationProvider.streamLocationUpdates(minTimeMs = 2_500L)
-                        .transformWhile { candidate ->
-                            emit(candidate)
-                            serviceScope.isActive &&
-                                (lastSentFix?.let { !SosLocationEvaluator.isPinpoint(it) } ?: true)
-                        }
-                        .collect { candidate ->
-                            val nowElapsed = SystemClock.elapsedRealtime()
-                            if (SosLocationEvaluator.shouldSendProgressiveImprovement(
-                                    lastSent = lastSentFix,
-                                    candidate = candidate,
-                                    nowElapsedMs = nowElapsed,
-                                    lastSentElapsedMs = lastSentElapsedMs,
-                                    refinementsSentInWindow = refinementsInWindow
-                                )
-                            ) {
-                                updatesSent += 1
-                                refinementsInWindow += 1
-                                val refinedMessages = buildList {
-                                    add(
-                                        SosMessageBuilder.buildSmsFollowUpGpsMessage(
-                                            latitude = candidate.latitude,
-                                            longitude = candidate.longitude,
-                                            isArabic = isArabic
-                                        )
-                                    )
-                                    if (includeMapLink) {
-                                        add(
-                                            SosMessageBuilder.buildSmsMapLinkMessage(
-                                                candidate.latitude,
-                                                candidate.longitude
-                                            )
-                                        )
-                                    }
-                                }
-                                SosSmsSender.sendSosSmsToRecipients(
-                                    context = applicationContext,
-                                    rawPhones = recipients,
-                                    messages = refinedMessages
-                                )
-                                lastSentFix = candidate
-                                lastSentElapsedMs = SystemClock.elapsedRealtime()
-                                SosStateHolder.update { it.copy(liveUpdatesSent = updatesSent) }
-                                updateNotificationIfForeground(
-                                    contentText = if (isArabic) {
-                                        "SOS Live نشط • تم إرسال $updatesSent تحديثات موقع"
-                                    } else {
-                                        "SOS Live active • $updatesSent location updates sent"
-                                    },
-                                    showCancel = false,
-                                    showStopAction = true,
-                                    isLiveMode = true
-                                )
-                            }
-                        }
-                }
-            }
-
-            val sleepMs = (nextTickTargetMs - System.currentTimeMillis()).coerceAtLeast(0L)
-            if (sleepMs > 0L) {
-                delay(sleepMs)
-            }
-            if (!serviceScope.isActive || System.currentTimeMillis() > endsAtMs + 5_000L) break
-
-            // Scheduled SOS Live tick: grab fresh accurate GPS (targeting <=20m, max 15s)
-            val fix = locationProvider.fetchQuickLocation(timeoutMs = 15_000L).snapshot
-                ?: locationProvider.getBestAvailableOrCached()
-            if (fix != null) {
-                updatesSent += 1
-                val liveMessages = buildList {
-                    add(
-                        SosMessageBuilder.buildSmsLiveUpdateMessage(
-                            latitude = fix.latitude,
-                            longitude = fix.longitude,
-                            updateNumber = updatesSent,
-                            isArabic = isArabic
-                        )
-                    )
-                    if (includeMapLink) {
-                        add(SosMessageBuilder.buildSmsMapLinkMessage(fix.latitude, fix.longitude))
-                    }
-                }
-                SosSmsSender.sendSosSmsToRecipients(
-                    context = applicationContext,
-                    rawPhones = recipients,
-                    messages = liveMessages
-                )
-                lastSentFix = fix
-                lastSentElapsedMs = SystemClock.elapsedRealtime()
-                SosStateHolder.update { it.copy(liveUpdatesSent = updatesSent) }
-                updateNotificationIfForeground(
-                    contentText = if (isArabic) {
-                        "SOS Live نشط • تم إرسال $updatesSent تحديثات موقع"
-                    } else {
-                        "SOS Live active • $updatesSent location updates sent"
-                    },
-                    showCancel = false,
-                    showStopAction = true,
-                    isLiveMode = true
-                )
-            }
-        }
-
-        SosStateHolder.resetIdle(
-            if (isArabic) "انتهى التحديث الحي للطوارئ (SOS Live)" else "SOS Live tracking finished"
-        )
-        AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
-        stopCleanly()
-    }
-
     private fun promoteForeground(
         contentText: String,
         showCancel: Boolean,
@@ -733,8 +497,15 @@ class SosDispatchService : Service() {
         val started = runCatching {
             ServiceCompat.startForeground(
                 this,
-                NOTIFICATION_ID,
-                buildNotification(contentText, showCancel, showStopAction, isLiveMode),
+                SosNotificationFactory.NOTIFICATION_ID,
+                SosNotificationFactory.buildServiceNotification(
+                    context = this,
+                    contentText = contentText,
+                    isArabic = isArabicCurrent,
+                    showCancel = showCancel,
+                    showStopAction = showStopAction,
+                    isLiveMode = isLiveMode
+                ),
                 serviceType
             )
             true
@@ -750,62 +521,81 @@ class SosDispatchService : Service() {
     ) {
         if (!inForeground) return
         notificationManager.notify(
-            NOTIFICATION_ID,
-            buildNotification(contentText, showCancel, showStopAction, isLiveMode)
+            SosNotificationFactory.NOTIFICATION_ID,
+            SosNotificationFactory.buildServiceNotification(
+                context = this,
+                contentText = contentText,
+                isArabic = isArabicCurrent,
+                showCancel = showCancel,
+                showStopAction = showStopAction,
+                isLiveMode = isLiveMode
+            )
         )
     }
 
-    private fun buildNotification(
-        contentText: String,
-        showCancel: Boolean,
-        showStopAction: Boolean,
-        isLiveMode: Boolean
-    ): Notification {
-        val openAppIntent = PendingIntent.getActivity(
+    private suspend fun sleepUntilNextLiveTick(
+        sleepMs: Long,
+        useDutyCycling: Boolean,
+        duration: SosLiveDuration
+    ) {
+        if (!useDutyCycling || sleepMs < DUTY_CYCLE_MIN_SLEEP_MS) {
+            delay(sleepMs)
+            return
+        }
+
+        val wakeup = CompletableDeferred<Unit>()
+        liveSleepWakeup = wakeup
+        val scheduled = scheduleLiveWakeupAlarm(sleepMs)
+        if (!scheduled) {
+            if (liveSleepWakeup === wakeup) liveSleepWakeup = null
+            delay(sleepMs)
+            return
+        }
+
+        releaseWakeLock()
+        try {
+            withTimeoutOrNull(sleepMs + 30_000L) {
+                wakeup.await()
+            }
+        } finally {
+            cancelLiveWakeupAlarm()
+            if (liveSleepWakeup === wakeup) {
+                liveSleepWakeup = null
+            }
+            if (isDispatchRunning && serviceScope.isActive) {
+                acquireWakeLock(computeWakeLockTimeoutMs(duration))
+            }
+        }
+    }
+
+    private fun scheduleLiveWakeupAlarm(delayMs: Long): Boolean {
+        return runCatching {
+            val am = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+            val triggerAt = SystemClock.elapsedRealtime() + delayMs
+            am.setAndAllowWhileIdle(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                triggerAt,
+                buildLiveWakeupPendingIntent()
+            )
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun cancelLiveWakeupAlarm() {
+        runCatching {
+            val am = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            am.cancel(buildLiveWakeupPendingIntent())
+        }
+    }
+
+    private fun buildLiveWakeupPendingIntent(): PendingIntent {
+        val intent = Intent(this, SosDispatchService::class.java).setAction(ACTION_LIVE_WAKEUP)
+        return PendingIntent.getService(
             this,
-            10,
-            Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
+            ALARM_LIVE_WAKEUP_REQUEST_CODE,
+            intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
-        val title = if (isArabicCurrent) "طوارئ AceCam" else "AceCam SOS"
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_record)
-            .setContentTitle(title)
-            .setContentText(contentText)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(openAppIntent)
-
-        if (showCancel) {
-            val cancelPi = PendingIntent.getService(
-                this,
-                11,
-                Intent(this, SosDispatchService::class.java).setAction(ACTION_CANCEL_COUNTDOWN),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.addAction(0, if (isArabicCurrent) "إلغاء" else "Cancel", cancelPi)
-        }
-        if (showStopAction) {
-            val stopPi = PendingIntent.getService(
-                this,
-                12,
-                Intent(this, SosDispatchService::class.java).setAction(ACTION_STOP_LIVE),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val stopLabel = when {
-                isLiveMode && isArabicCurrent -> "إيقاف SOS Live"
-                isLiveMode -> "Stop SOS Live"
-                isArabicCurrent -> "إيقاف"
-                else -> "Stop"
-            }
-            builder.addAction(0, stopLabel, stopPi)
-        }
-
-        return builder.build()
     }
 
     private fun acquireWakeLock(timeoutMs: Long = DEFAULT_WAKELOCK_MS) {
@@ -836,6 +626,9 @@ class SosDispatchService : Service() {
         isCountdownRunning = false
         isDispatchRunning = false
         isServiceAlive = false
+        cancelLiveWakeupAlarm()
+        liveSleepWakeup?.cancel()
+        liveSleepWakeup = null
         releaseWakeLock()
         if (inForeground) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -845,6 +638,8 @@ class SosDispatchService : Service() {
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
+        isCountdownRunning = false
+        isDispatchRunning = false
         activeJob?.cancel()
         activeJob = null
         SosStateHolder.resetIdle()
@@ -856,6 +651,9 @@ class SosDispatchService : Service() {
         isServiceAlive = false
         isCountdownRunning = false
         isDispatchRunning = false
+        cancelLiveWakeupAlarm()
+        liveSleepWakeup?.cancel()
+        liveSleepWakeup = null
         activeJob?.cancel()
         activeJob = null
         releaseWakeLock()
@@ -872,13 +670,17 @@ class SosDispatchService : Service() {
     }
 
     companion object {
-        const val CHANNEL_ID = "acecam_sos_channel"
-        private const val NOTIFICATION_ID = 1002
-        private const val NOTIFICATION_ID_WA_FALLBACK = 1004
+        const val CHANNEL_ID = SosNotificationFactory.CHANNEL_ID
         internal const val DEFAULT_WAKELOCK_MS = 10L * 60L * 1000L // 10 min for dispatch
         internal const val MAX_WAKELOCK_MS = (8L * 60L + 30L) * 60L * 1000L // 8h 30m safety cap
-        private const val STANDALONE_REFINEMENT_MS = 90_000L // 90s refinement cap when SOS Live is OFF
-        private const val LIVE_REFINEMENT_WINDOW_MS = 120_000L // 2m refinement cap per SOS Live interval
+        private const val ALARM_LIVE_WAKEUP_REQUEST_CODE = 4405
+        internal const val AUTO_RECORD_WHATSAPP_HANDOFF_MS = 100L
+        internal const val DUTY_CYCLE_MIN_INTERVAL_MINUTES = 10
+        internal const val DUTY_CYCLE_MIN_SLEEP_MS = 60_000L
+
+        internal fun shouldDutyCycleWakeLock(duration: SosLiveDuration): Boolean {
+            return duration.intervalMinutes >= DUTY_CYCLE_MIN_INTERVAL_MINUTES
+        }
 
         internal fun computeWakeLockTimeoutMs(duration: SosLiveDuration): Long {
             if (duration == SosLiveDuration.OFF) return DEFAULT_WAKELOCK_MS
@@ -887,21 +689,14 @@ class SosDispatchService : Service() {
         }
 
         internal fun formatLiveIntervalText(intervalMinutes: Int, isArabic: Boolean): String {
-            if (intervalMinutes >= 60 && intervalMinutes % 60 == 0) {
-                val hours = intervalMinutes / 60
-                return if (isArabic) {
-                    if (hours == 1) "كل ساعة" else "كل ${hours} ساعات"
-                } else {
-                    "every ${hours}h"
-                }
-            }
-            return if (isArabic) "كل $intervalMinutes د" else "every ${intervalMinutes}m"
+            return SosLiveLoopRunner.formatLiveIntervalText(intervalMinutes, isArabic)
         }
 
         const val ACTION_START_COUNTDOWN = "com.acecam.app.sos.START_COUNTDOWN"
         const val ACTION_CANCEL_COUNTDOWN = "com.acecam.app.sos.CANCEL_COUNTDOWN"
         const val ACTION_DISPATCH_NOW = "com.acecam.app.sos.DISPATCH_NOW"
         const val ACTION_STOP_LIVE = "com.acecam.app.sos.STOP_LIVE"
+        const val ACTION_LIVE_WAKEUP = "com.acecam.app.sos.LIVE_WAKEUP"
         const val EXTRA_ACTIVITY_LAUNCHED = "com.acecam.app.sos.EXTRA_ACTIVITY_LAUNCHED"
 
         @Volatile
@@ -921,16 +716,7 @@ class SosDispatchService : Service() {
         }
 
         fun ensureNotificationChannel(context: Context) {
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Emergency SOS",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Active SOS countdown, GPS refinement, and SOS Live updates"
-                setShowBadge(false)
-            }
-            nm.createNotificationChannel(channel)
+            SosNotificationFactory.ensureNotificationChannel(context)
         }
 
         fun startCountdown(context: Context, activityAlreadyLaunched: Boolean = false) {

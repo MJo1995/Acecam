@@ -14,8 +14,6 @@ import androidx.core.content.ContextCompat
 import com.acecam.app.MainActivity
 import com.acecam.app.R
 import com.acecam.app.WidgetTrampolineActivity
-import com.acecam.app.service.RecordingService
-import com.acecam.app.service.RecordingStateHolder
 import com.acecam.app.service.RecordingToggleHelper
 import com.acecam.app.service.RecordingToggleOutcome
 
@@ -39,7 +37,7 @@ class AceCamWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        val isRecording = isActuallyRecording()
+        val isRecording = RecordingToggleHelper.isActivelyRecordingOrStarting()
         for (appWidgetId in appWidgetIds) {
             updateSingleWidget(context, appWidgetManager, appWidgetId, isRecording)
         }
@@ -65,16 +63,12 @@ class AceCamWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_WIDGET_TOGGLE = "com.acecam.app.action.WIDGET_TOGGLE_BROADCAST"
 
-        private fun isActuallyRecording(): Boolean {
-            return RecordingService.isServiceAlive && RecordingStateHolder.state.value.isRecording
-        }
-
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val component = ComponentName(context, AceCamWidgetProvider::class.java)
             val ids = manager.getAppWidgetIds(component)
             if (ids.isEmpty()) return
-            val isRecording = isActuallyRecording()
+            val isRecording = RecordingToggleHelper.isActivelyRecordingOrStarting()
             for (id in ids) {
                 updateSingleWidget(context, manager, id, isRecording)
             }
