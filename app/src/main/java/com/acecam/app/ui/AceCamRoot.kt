@@ -79,6 +79,7 @@ fun AceCamRoot(
     onOpenLocationSettings: () -> Unit,
     onOpenSimSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
     onShareItem: (RecordingItem) -> Unit,
     onOpenExternalVideo: (RecordingItem) -> Unit,
     onOpenExternalUrl: (String) -> Unit,
@@ -90,6 +91,7 @@ fun AceCamRoot(
     val context = LocalContext.current
     val config by viewModel.config.collectAsStateWithLifecycle()
     val sosConfig by viewModel.sosConfig.collectAsStateWithLifecycle()
+    val powerButtonTriggerMode by viewModel.powerButtonTriggerMode.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val runtimeState by viewModel.runtimeState.collectAsStateWithLifecycle()
     val sosRuntimeState by viewModel.sosRuntimeState.collectAsStateWithLifecycle()
@@ -370,6 +372,7 @@ fun AceCamRoot(
         onOpenAppSettings,
         onPinWidget,
         onOpenNotificationSettings,
+        onOpenOverlaySettings,
         handleCheckUpdates
     ) {
         SettingsActions(
@@ -426,6 +429,8 @@ fun AceCamRoot(
             onOpenAppSettings = onOpenAppSettings,
             onPinWidget = onPinWidget,
             onOpenNotificationSettings = onOpenNotificationSettings,
+            onSelectPowerButtonTriggerMode = viewModel::setPowerButtonTriggerMode,
+            onOpenOverlaySettings = onOpenOverlaySettings,
             onCheckUpdates = handleCheckUpdates,
             onOpenSetupGuide = { manualSetupGuide = true },
             onOpenAbout = { showAbout = true }
@@ -539,6 +544,7 @@ fun AceCamRoot(
                     state = SettingsUiState(
                         config = config,
                         sosConfig = sosConfig,
+                        powerButtonTriggerMode = powerButtonTriggerMode,
                         language = language,
                         isRecording = isBusy,
                         openSosSubPageSignal = openSosSettingsSignal,

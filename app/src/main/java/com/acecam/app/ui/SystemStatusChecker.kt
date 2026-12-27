@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.acecam.app.service.RecordingService
@@ -31,7 +32,8 @@ data class SystemStatusState(
     val isDualSimWithoutDefaultSmsSim: Boolean = false,
     val hasLocationPermission: Boolean = false,
     val isLocationServiceEnabled: Boolean = false,
-    val isNotificationVisible: Boolean = true
+    val isNotificationVisible: Boolean = true,
+    val hasOverlayPermission: Boolean = false
 )
 
 /**
@@ -57,7 +59,8 @@ class SystemStatusChecker(
         isDualSimWithoutDefaultSmsSim = SosSmsSender.isDualSimWithoutDefaultSmsSim(context),
         hasLocationPermission = locationProvider.hasLocationPermission(),
         isLocationServiceEnabled = locationProvider.isLocationEnabled(),
-        isNotificationVisible = checkNotificationVisible()
+        isNotificationVisible = checkNotificationVisible(),
+        hasOverlayPermission = checkOverlayPermission()
     )
 
     private fun checkBatteryUnrestricted(): Boolean {
@@ -88,6 +91,10 @@ class SystemStatusChecker(
             return true
         }
         return checkPermission(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private fun checkOverlayPermission(): Boolean {
+        return runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false)
     }
 
     private fun checkNotificationVisible(): Boolean {

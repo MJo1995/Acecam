@@ -19,6 +19,7 @@ import com.acecam.app.camera.VideoFps
 import com.acecam.app.camera.VideoResolution
 import com.acecam.app.sos.SosConfig
 import com.acecam.app.sos.SosLiveDuration
+import com.acecam.app.service.PowerButtonTriggerMode
 import com.acecam.app.sos.WhatsAppVariant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -93,6 +94,12 @@ class SettingsRepository(private val context: Context) {
         prefs[KEY_APP_LANGUAGE]
     }
 
+    val powerButtonTriggerModeFlow: Flow<PowerButtonTriggerMode> = context.dataStore.data.map { prefs ->
+        prefs[KEY_POWER_BUTTON_TRIGGER_MODE]?.let {
+            runCatching { PowerButtonTriggerMode.valueOf(it) }.getOrNull()
+        } ?: PowerButtonTriggerMode.OFF
+    }
+
     val updateReminderStateFlow: Flow<UpdateReminderState> = context.dataStore.data.map { prefs ->
         UpdateReminderState(
             lastCheckedAtMs = prefs[KEY_UPDATE_LAST_CHECKED_MS] ?: 0L,
@@ -129,6 +136,11 @@ class SettingsRepository(private val context: Context) {
     }
 
     fun getAppLanguageCodeSync(): String? = syncPrefs.getString("app_language", null)
+
+    fun getPowerButtonTriggerModeSync(): PowerButtonTriggerMode =
+        syncPrefs.getString("power_button_trigger_mode", null)?.let {
+            runCatching { PowerButtonTriggerMode.valueOf(it) }.getOrNull()
+        } ?: PowerButtonTriggerMode.OFF
 
     fun resolveAppLanguageSync(): com.acecam.app.ui.i18n.AppLanguage =
         com.acecam.app.ui.i18n.AppLanguage.fromCode(getAppLanguageCodeSync())
@@ -269,6 +281,11 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it[KEY_APP_LANGUAGE] = code }
     }
 
+    suspend fun setPowerButtonTriggerMode(mode: PowerButtonTriggerMode) {
+        syncPrefs.edit().putString("power_button_trigger_mode", mode.name).apply()
+        context.dataStore.edit { it[KEY_POWER_BUTTON_TRIGGER_MODE] = mode.name }
+    }
+
     suspend fun syncUpdateBaselineIfNeeded(currentVersionCode: Int, nowMs: Long) {
         context.dataStore.edit { prefs ->
             val currentState = UpdateReminderState(
@@ -321,5 +338,6 @@ class SettingsRepository(private val context: Context) {
         private val KEY_BATTERY_ALERT_ENABLED = booleanPreferencesKey("battery_alert_enabled")
         private val KEY_BATTERY_ALERT_THRESHOLD = intPreferencesKey("battery_alert_threshold")
         private val KEY_BATTERY_ALERT_SMS = booleanPreferencesKey("battery_alert_sms")
+        private val KEY_POWER_BUTTON_TRIGGER_MODE = stringPreferencesKey("power_button_trigger_mode")
     }
 }

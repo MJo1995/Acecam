@@ -313,15 +313,36 @@ interface AceStrings {
     val sosSavedContactButton: String
     val settingsHubSosReadyMultiple: (String, Int) -> String
 
-    // v1.3.0 Settings Navigation Drawer, SOS Tabs & Developer Signature
-    val menuDesc: String
-    val drawerOverviewLabel: String
+    // v1.3.0–v1.4.0 Settings Hub, SOS Tabs & Developer Signature
     val languageAndUpdatesTitle: String
     val developerSignature: String
     val developerBadgeName: String
     val sosTabContacts: String
     val sosTabChannels: String
     val sosTabTest: String
+
+    // v1.4.0 Power Button 4-Press Shortcut
+    val settingsHubPowerTriggerTitle: String
+    val powerTriggerBadgeOff: String
+    val powerTriggerBadgeSos: String
+    val powerTriggerBadgeRecord: String
+    val powerTriggerSummaryOff: String
+    val powerTriggerSummarySos: String
+    val powerTriggerSummaryRecord: String
+    val powerTriggerSectionTitle: String
+    val powerTriggerModeLabel: String
+    val powerTriggerModeSubtitle: String
+    val powerTriggerOptionOff: String
+    val powerTriggerOptionSos: String
+    val powerTriggerOptionRecord: String
+    val powerTriggerOverlayTitle: String
+    val powerTriggerOverlayBody: String
+    val powerTriggerOverlayButton: String
+    val powerTriggerSosMissingTitle: String
+    val powerTriggerSosMissingBody: String
+    val powerTriggerOpenSosButton: String
+    val powerTriggerNoteTitle: String
+    val powerTriggerNoteBody: String
 
     fun lensButtonLabel(lens: CameraLens): String =
         if (lens == CameraLens.BACK) backCamera else frontCamera
@@ -614,14 +635,34 @@ object EnglishStrings : AceStrings {
     override val sosSavedContactButton = "✓ Saved"
     override val settingsHubSosReadyMultiple: (String, Int) -> String = { phone, extra -> "Ready • $phone (+$extra)" }
 
-    override val menuDesc = "Menu"
-    override val drawerOverviewLabel = "Overview"
     override val languageAndUpdatesTitle = "Language & Updates"
     override val developerSignature = "by Mohammed Youssuf"
     override val developerBadgeName = "Mohammed Youssuf"
     override val sosTabContacts = "Contacts"
     override val sosTabChannels = "Channels"
     override val sosTabTest = "Test"
+
+    override val settingsHubPowerTriggerTitle = "Power Button Shortcut (4×)"
+    override val powerTriggerBadgeOff = "Off"
+    override val powerTriggerBadgeSos = "SOS"
+    override val powerTriggerBadgeRecord = "Record"
+    override val powerTriggerSummaryOff = "Off • Zero background activity"
+    override val powerTriggerSummarySos = "4 rapid presses trigger offline SOS"
+    override val powerTriggerSummaryRecord = "4 rapid presses start or stop recording"
+    override val powerTriggerSectionTitle = "Power Button (4 Presses)"
+    override val powerTriggerModeLabel = "Shortcut Action"
+    override val powerTriggerModeSubtitle = "Press the power button 4 times within 2.5s — works with screen on or locked."
+    override val powerTriggerOptionOff = "Off"
+    override val powerTriggerOptionSos = "SOS Alert"
+    override val powerTriggerOptionRecord = "Record"
+    override val powerTriggerOverlayTitle = "Display Over Other Apps Required"
+    override val powerTriggerOverlayBody = "Android 14–16 requires this permission to start the camera from the background via the power button."
+    override val powerTriggerOverlayButton = "Allow Display Over Other Apps"
+    override val powerTriggerSosMissingTitle = "Emergency Number Not Set"
+    override val powerTriggerSosMissingBody = "Add at least one emergency contact in SOS settings so 4 power presses can send alerts."
+    override val powerTriggerOpenSosButton = "Open SOS Settings"
+    override val powerTriggerNoteTitle = "Quick Note"
+    override val powerTriggerNoteBody = "Disable your phone's 'Double-press power for camera' shortcut if enabled so it doesn't interrupt 4 presses. Uses a lightweight listener that does not run when Off."
 }
 
 object ArabicStrings : AceStrings {
@@ -905,14 +946,34 @@ object ArabicStrings : AceStrings {
     override val sosSavedContactButton = "✓ تم الحفظ"
     override val settingsHubSosReadyMultiple: (String, Int) -> String = { phone, extra -> "جاهز • $phone (+$extra)" }
 
-    override val menuDesc = "القائمة"
-    override val drawerOverviewLabel = "نظرة عامة"
     override val languageAndUpdatesTitle = "اللغة والتحديثات"
     override val developerSignature = "تطوير Mohammed Youssuf"
     override val developerBadgeName = "Mohammed Youssuf"
     override val sosTabContacts = "الأرقام"
     override val sosTabChannels = "القنوات"
     override val sosTabTest = "الاختبار"
+
+    override val settingsHubPowerTriggerTitle = "اختصار زر الباور (4 ضغطات)"
+    override val powerTriggerBadgeOff = "إيقاف"
+    override val powerTriggerBadgeSos = "SOS"
+    override val powerTriggerBadgeRecord = "تسجيل"
+    override val powerTriggerSummaryOff = "متوقف • بدون أي عمل في الخلفية"
+    override val powerTriggerSummarySos = "4 ضغطات سريعة لإطلاق الاستغاثة (SOS)"
+    override val powerTriggerSummaryRecord = "4 ضغطات سريعة لبدء وإيقاف التصوير"
+    override val powerTriggerSectionTitle = "اختصار زر الباور (4 ضغطات)"
+    override val powerTriggerModeLabel = "وظيفة الاختصار"
+    override val powerTriggerModeSubtitle = "اضغط زر الباور 4 مرات سريعة خلال 2.5 ثانية — يعمل والشاشة مفتوحة أو مقفولة."
+    override val powerTriggerOptionOff = "إيقاف"
+    override val powerTriggerOptionSos = "استغاثة SOS"
+    override val powerTriggerOptionRecord = "بدء وإيقاف التصوير"
+    override val powerTriggerOverlayTitle = "يلزم إذن «الظهور فوق التطبيقات»"
+    override val powerTriggerOverlayBody = "يتطلب أندرويد 14–16 هذا الإذن لبدء الكاميرا من الخلفية عبر زر الباور."
+    override val powerTriggerOverlayButton = "فتح إذن الظهور فوق التطبيقات"
+    override val powerTriggerSosMissingTitle = "لم يتم إضافة رقم طوارئ بعد"
+    override val powerTriggerSosMissingBody = "أضف رقم طوارئ واحدًا على الأقل في إعدادات SOS حتى يعمل الاختصار."
+    override val powerTriggerOpenSosButton = "فتح إعدادات الطوارئ (SOS)"
+    override val powerTriggerNoteTitle = "ملاحظة سريعة"
+    override val powerTriggerNoteBody = "عطّل اختصار «ضغطتين باور للكاميرا» من إعدادات الهاتف لو كان مفعّلًا حتى لا يقاطع الـ 4 ضغطات. الميزة تستخدم خدمة خفيفة جدًا ولا تعمل عند الإيقاف."
 }
 
 fun stringsFor(language: AppLanguage): AceStrings =
