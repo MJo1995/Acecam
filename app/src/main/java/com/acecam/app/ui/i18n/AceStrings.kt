@@ -287,6 +287,7 @@ interface AceStrings {
     val sosTestRealSmsButton: String
     val sosTestRealSmsSending: String
     val sosTestRealSmsSuccess: String
+    val sosTestRealSmsTimedOut: String
     val sosTestRealSmsNoDefaultSim: String
     val sosTestRealSmsNoService: String
     val sosTestRealSmsFailed: (String) -> String
@@ -614,6 +615,7 @@ object EnglishStrings : AceStrings {
     override val sosTestRealSmsButton = "Test Real SMS Delivery"
     override val sosTestRealSmsSending = "Sending test SMS..."
     override val sosTestRealSmsSuccess = "✓ Accepted by carrier network — verify it arrived on the other phone."
+    override val sosTestRealSmsTimedOut = "⏳ Test SMS submitted — modem confirmation timed out; check the other phone."
     override val sosTestRealSmsNoDefaultSim = "✗ Failed: Dual-SIM has no default SMS SIM — open SIM Settings and pick one."
     override val sosTestRealSmsNoService = "✗ Failed: No cellular signal or Airplane Mode is on."
     override val sosTestRealSmsFailed: (String) -> String = { reason -> "✗ Carrier rejected SMS ($reason) — check balance & default SMS SIM." }
@@ -928,6 +930,7 @@ object ArabicStrings : AceStrings {
     override val sosTestRealSmsButton = "اختبار إرسال SMS حقيقي"
     override val sosTestRealSmsSending = "جاري إرسال رسالة الاختبار..."
     override val sosTestRealSmsSuccess = "✓ تم قبول الرسالة من الشبكة — تأكد من وصولها للهاتف الآخر الآن."
+    override val sosTestRealSmsTimedOut = "⏳ تم تسليم الرسالة للمودم وانتهت مهلة التأكيد — تحقق من وصولها للهاتف الآخر."
     override val sosTestRealSmsNoDefaultSim = "✗ فشل: لم يتم تحديد شريحة SMS افتراضية — افتح إعدادات الشرائح واختر شريحة."
     override val sosTestRealSmsNoService = "✗ فشل: لا توجد شبكة محمول أو وضع الطيران مفعّل."
     override val sosTestRealSmsFailed: (String) -> String = { reason -> "✗ رفضت الشبكة الإرسال ($reason) — تأكد من الرصيد وشريحة SMS الافتراضية." }
