@@ -148,7 +148,7 @@ class PowerButtonTriggerService : Service() {
                 this,
                 screenToggleReceiver,
                 filter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
+                ContextCompat.RECEIVER_EXPORTED
             )
             isReceiverRegistered = true
         }
