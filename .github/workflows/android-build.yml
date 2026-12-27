@@ -81,7 +81,8 @@ jobs:
           - **دعم رقمين للطوارئ:** يستقبل الشخصان معاً رسائل الاستغاثة وتحديثات الموقع وتنبيهات البطارية والشحن تلقائياً وبسرعة.
           - **الرسائل النصية (SMS) هي الأولوية الأولى:** تعمل تلقائياً بدون إنترنت، مع بقاء واتساب اختيارياً ومقفلاً افتراضياً حتى تفعّله بنفسك.
           - **موقع أدق وتحسين مستمر أثناء الطوارئ:** يحدّد موقعك بدقة عالية من البداية، وطالما الاستغاثة مستمرة يواصل تحسين الموقع وإرسال التحديثات (حتى 8 ساعات) — ويتوقف فوراً بمجرد الضغط على **«إيقاف»**.
-          - **تجربة إعدادات أوضح وأبسط:** واجهة محسّنة لإضافة رقمي الطوارئ وزر حفظ واضح يبيّن حالة الحفظ مباشرةً، مع تصوير فيديو خاص داخل التطبيق واهتزاز موثوق للويدجت وتنبيه البطارية.
+          - **تصوير سري وآمن والشاشة مغلقة:** لا يظهر التطبيق في قائمة التطبيقات المفتوحة أثناء التصوير ليبقى سرياً وآمناً، ويتيح لك توثيق المواقف الخطرة والشاشة مغلقة تماماً بدون الحاجة لمسك الهاتف بوضعية التصوير (داخل خزنة خاصة على هاتفك فقط).
+          - **تجربة إعدادات أوضح وأبسط:** واجهة محسّنة لإضافة رقمي الطوارئ وزر حفظ واضح يبيّن حالة الحفظ مباشرةً، مع اهتزاز موثوق للويدجت وتنبيه البطارية.
 
           حمّل ملف **`AceCam-v1.2.9-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
 
@@ -91,13 +92,14 @@ jobs:
 
           ### AceCam v1.2.9 — Calm, 100% Offline Personal Safety
 
-          A privacy-first Android safety app that brings together **quiet screen-off video recording**, **instant offline SMS SOS with your exact location**, and **smart low-battery & safe-charging alerts** — completely offline with zero ads.
+          A privacy-first Android safety app that brings together **discreet screen-off video recording**, **instant offline SMS SOS with your exact location**, and **smart low-battery & safe-charging alerts** — completely offline with zero ads.
 
           **Highlights in v1.2.9:**
           - **2 Trusted Emergency Contacts:** Both numbers automatically receive SOS alerts, location updates, and low-battery/charging messages.
           - **Offline SMS First (WhatsApp Optional):** Silent background SMS is the primary channel out of the box; WhatsApp stays off by default until you choose to enable it.
           - **Sharper, Continuously Improving Location:** Fast high-accuracy initial location that keeps improving while SOS stays active (up to 8 hours) and stops the moment you tap **Stop**.
-          - **Cleaner Emergency Contacts Setup:** Smooth dual-number input with a clear Save state, alongside private in-app video recording and reliable widget & battery alerts.
+          - **Discreet Screen-Off Recording:** Automatically hides from Recent Apps so recording stays discreet and safe, letting you document dangerous situations with the screen off without holding the phone like a camera (saved strictly in your private in-app vault).
+          - **Cleaner Emergency Contacts Setup:** Smooth dual-number input with a clear Save state, alongside reliable widget & battery alerts.
 
           Download **`AceCam-v1.2.9-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
           EOF
