@@ -73,8 +73,7 @@ private enum class SosTab {
 internal fun SosSettingsSubPage(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit,
-    onOpenDrawer: () -> Unit
+    onBack: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val context = LocalContext.current
@@ -157,8 +156,7 @@ internal fun SosSettingsSubPage(
 
     SubPageContainer(
         title = s.settingsHubSosTitle,
-        onBack = onBack,
-        onOpenDrawer = onOpenDrawer
+        onBack = onBack
     ) {
         // 3 compact single-line horizontal tabs (fits 360dp cleanly without wrapping)
         SosTabSelector(

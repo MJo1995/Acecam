@@ -33,6 +33,9 @@ object SosVibrationPatterns {
     /** Low-battery local phone alert: 3 slow, unmistakable long pulses. */
     val BATTERY_LOW_ALERT_MS: LongArray = longArrayOf(0L, 300L, 160L, 300L, 160L, 450L)
 
+    /** 4-press power button shortcut confirmed: crisp distinct double pulse. */
+    val POWER_TRIGGER_CONFIRMED_MS: LongArray = longArrayOf(0L, 80L, 50L, 120L)
+
     internal const val MAX_AMPLITUDE = 255
 
     internal fun buildWaveformAmplitudes(pattern: LongArray): IntArray =

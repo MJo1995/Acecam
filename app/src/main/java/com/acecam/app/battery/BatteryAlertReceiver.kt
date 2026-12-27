@@ -6,6 +6,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import com.acecam.app.AceCamApp
+import com.acecam.app.service.PowerButtonTriggerMode
+import com.acecam.app.service.PowerButtonTriggerService
+import com.acecam.app.util.runCatchingCancellable
 
 /**
  * Manifest-registered receiver that keeps Low-Battery alerts reliable even when the OS
@@ -29,6 +33,15 @@ class BatteryAlertReceiver : BroadcastReceiver() {
             context = appCtx,
             isPowerConnected = action == Intent.ACTION_POWER_CONNECTED
         )
+
+        if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            runCatchingCancellable {
+                val mode = AceCamApp.settingsRepository(appCtx).getPowerButtonTriggerModeSync()
+                if (mode != PowerButtonTriggerMode.OFF) {
+                    PowerButtonTriggerService.start(appCtx)
+                }
+            }
+        }
     }
 
     companion object {

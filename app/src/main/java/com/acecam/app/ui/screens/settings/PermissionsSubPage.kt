@@ -22,8 +22,7 @@ import com.acecam.app.ui.theme.AceColors
 internal fun PermissionsAndWidgetsSubPage(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit,
-    onOpenDrawer: () -> Unit
+    onBack: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val status = state.systemStatus
@@ -34,8 +33,7 @@ internal fun PermissionsAndWidgetsSubPage(
 
     SubPageContainer(
         title = s.settingsHubPermissionsTitle,
-        onBack = onBack,
-        onOpenDrawer = onOpenDrawer
+        onBack = onBack
     ) {
         // 1. Camera & Mic
         PermissionActionCard(

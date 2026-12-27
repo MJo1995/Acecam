@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.3.0"
+      APP_VERSION: "1.4.0"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,33 +73,31 @@ jobs:
           cat <<'EOF' > release-notes.md
           <div dir="rtl">
 
-          ### AceCam v1.3.0 — أمانك الشخصي في جيبك، بدون إنترنت
+          ### AceCam v1.4.0 — أمانك الشخصي بـ 4 ضغطات، أوفلاين 100%
 
           تطبيق أمان شخصي لأندرويد يجمع في مكان واحد: **تصوير فيديو بهدوء والشاشة مغلقة**، **استغاثة فورية بموقعك الدقيق عبر الرسائل النصية (SMS)** بدون إنترنت، و**تنبيه ذكي قبل نفاد البطارية** — معزول تماماً عن الإنترنت وبدون إعلانات.
 
-          **أبرز ما يقدمه الإصدار v1.3.0:**
-          - **الموثوقية والبطارية:** معالجة تنبيهات البطارية بدون تجمد (ANR-free)، وحماية إرسال SMS المستمرة عبر إعادة التشغيل مع حجز حصة مخصّصة لرسائل SOS، وتوقيت أحادي الاتجاه للبث المباشر مع إدارة ذكية للـ WakeLock، وإلغاء أكثر أماناً للعمليات المتزامنة.
-          - **الأداء والذاكرة:** نقل فحص الملفات ومساحة التخزين في `RecordingService` إلى مسار I/O خلفي، مع تخزين مؤقت للبيانات الوصفية والصور المصغّرة بحد 8 ميجابايت (LRU) داخل المكتبة الخاصة.
-          - **إعادة تصميم الواجهة:** قائمة جانبية للإعدادات مع شارات حالة حيّة، وبطاقة مدمجة للغة والتحديثات، وشاشة SOS بثلاث تبويبات (جهات الاتصال / القنوات / الاختبار)، وأوصاف أقصر للإعدادات، وإشارة هادئة للمطوّر.
-          - **تشديد R8 والبنية البرمجية:** إحكام قواعد ProGuard للمكوّنات المصرّح بها في الـ Manifest وتقسيم وحدات SOS والواجهة بشكل أوضح، مع الحفاظ التام على العمل بدون إنترنت (صفر أذونات `INTERNET`).
+          **أبرز ما يقدمه الإصدار v1.4.0:**
+          - **اختصار زر الباور (4 ضغطات سريعة):** يعمل والشاشة مفتوحة أو مقفولة خلال 2.5 ثانية لإطلاق **الاستغاثة (SOS)** أو **بدء وإيقاف التصوير** مع اهتزاز تأكيدي، حماية ضد الضغط بالخطأ والأحداث المكررة، ومهلة تبريد 4 ثوانٍ — مقفول افتراضياً ويعتمد على خدمة `specialUse` خفيفة جداً بدون WakeLock أو استهلاك بطارية عند الإيقاف.
+          - **إعادة تصميم شاشة الإعدادات بعرض كامل:** إزالة القائمة الجانبية المكررة ونقل التصميم النظيف مباشرةً إلى تبويب الإعدادات بصفوف مضغوطة وشارات حالة حية وهيدر واضح للإصدار والمطوّر، مع إصلاح اتجاه النصوص الإنجليزية القصيرة (مثل `30 fps` و`60 fps`) داخل الواجهة العربية RTL.
+          - **تشديد R8 والأمان:** إضافة قواعد ProGuard صريحة لخدمة `PowerButtonTriggerService` و`PowerButtonTriggerMode`، والحفاظ التام على `0%` صلاحيات إنترنت وبدون `AccessibilityService`.
 
-          حمّل ملف **`AceCam-v1.3.0-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
+          حمّل ملف **`AceCam-v1.4.0-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
 
           </div>
 
           ---
 
-          ### AceCam v1.3.0 — Calm, 100% Offline Personal Safety
+          ### AceCam v1.4.0 — 4-Press Power Shortcut & Cleaner Full-Width Settings
 
           A privacy-first Android safety app that brings together **discreet screen-off video recording**, **instant offline SMS SOS with your exact location**, and **smart low-battery & safe-charging alerts** — completely offline with zero ads.
 
-          **Highlights in v1.3.0:**
-          - **Reliability & Battery:** ANR-free battery alert handling, reboot-safe SMS burst guard (reserving SOS quota), monotonic SOS Live timing with WakeLock duty-cycling, and safer coroutine cancellation.
-          - **Performance & Memory:** Background I/O file/storage ticker in `RecordingService`, plus metadata & 8 MB LRU thumbnail caching in the private Library.
-          - **UI/UX Redesign:** Settings navigation drawer with live status badges, compact Language & Updates card, 3-tab SOS screen (Contacts / Channels / Test), shorter settings descriptions, and subtle developer attribution.
-          - **R8 Hardening & Architecture:** Tightened ProGuard keep rules for exact manifest components and modular SOS/UI decomposition while staying 100% offline (zero `INTERNET` permissions).
+          **Highlights in v1.4.0:**
+          - **4-Press Power Button Shortcut:** Trigger **offline SOS** or **start/stop background recording** with 4 rapid power presses within 2.5s — works whether the screen is on or locked, with haptic confirmation, duplicate-broadcast debounce, and a 4s cooldown. Disabled by default; runs a lightweight `specialUse` listener with zero WakeLocks and zero background activity when Off.
+          - **Full-Width Settings Redesign:** Removed the redundant navigation drawer and brought its clean compact layout directly into the Settings tab with live status badges, version & developer header, and Bidi-isolated short English labels (`30 fps`, `60 fps`, `H.265`) in Arabic RTL.
+          - **R8 Hardening & Privacy:** Explicit ProGuard keep rules for `PowerButtonTriggerService` and `PowerButtonTriggerMode`, staying 100% offline (zero `INTERNET` permissions, zero `AccessibilityService`).
 
-          Download **`AceCam-v1.3.0-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
+          Download **`AceCam-v1.4.0-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then

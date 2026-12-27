@@ -16,8 +16,7 @@ import java.util.Locale
 internal fun RecordingQualitySubPage(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit,
-    onOpenDrawer: () -> Unit
+    onBack: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val config = state.config
@@ -27,8 +26,7 @@ internal fun RecordingQualitySubPage(
 
     SubPageContainer(
         title = s.settingsHubRecordingTitle,
-        onBack = onBack,
-        onOpenDrawer = onOpenDrawer
+        onBack = onBack
     ) {
         SettingsCard(title = s.videoQualitySectionTitle) {
             SettingLabel(
@@ -38,7 +36,7 @@ internal fun RecordingQualitySubPage(
             OptionRow(
                 options = VideoFps.entries.map { fps ->
                     Triple(
-                        fps.label,
+                        fps.label.ltrIsolate(),
                         config.fps == fps,
                         !isRecording && (fps != VideoFps.FPS_60 || cameraInfo.supports60FpsForSelection)
                     )
@@ -55,7 +53,7 @@ internal fun RecordingQualitySubPage(
             OptionRow(
                 options = VideoCodec.entries.map { codec ->
                     val enabled = !isRecording && (codec != VideoCodec.HEVC || cameraInfo.supportsHevc)
-                    Triple(codec.label, config.codec == codec, enabled)
+                    Triple(codec.label.ltrIsolate(), config.codec == codec, enabled)
                 },
                 onSelectIndex = { actions.onSelectCodec(VideoCodec.entries[it]) }
             )

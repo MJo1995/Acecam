@@ -10,6 +10,7 @@
 
 # Services
 -keep class com.acecam.app.service.RecordingService { *; }
+-keep class com.acecam.app.service.PowerButtonTriggerService { *; }
 -keep class com.acecam.app.sos.SosDispatchService { *; }
 -keep class com.acecam.app.battery.BatteryMonitorJobService { *; }
 -keep class com.acecam.app.widget.AceCamTileService { *; }
@@ -25,6 +26,10 @@
     public static ** valueOf(java.lang.String);
 }
 -keepclassmembers enum com.acecam.app.sos.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+-keepclassmembers enum com.acecam.app.service.PowerButtonTriggerMode {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }

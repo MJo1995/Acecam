@@ -17,6 +17,8 @@ import com.acecam.app.camera.VideoResolution
 import com.acecam.app.data.OemBatteryGuide
 import com.acecam.app.data.OemGuide
 import com.acecam.app.data.UpdateReminderState
+import com.acecam.app.service.PowerButtonTriggerMode
+import com.acecam.app.service.PowerButtonTriggerService
 import com.acecam.app.service.RecordingRuntimeState
 import com.acecam.app.service.RecordingService
 import com.acecam.app.service.RecordingStateHolder
@@ -90,6 +92,12 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = SosConfig()
+    )
+
+    val powerButtonTriggerMode: StateFlow<PowerButtonTriggerMode> = settings.powerButtonTriggerModeFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = settings.getPowerButtonTriggerModeSync()
     )
 
     val language: StateFlow<AppLanguage> = settings.appLanguageCodeFlow
@@ -347,6 +355,13 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { settings.setAutoSplit(interval) }
     }
 
+    fun setPowerButtonTriggerMode(mode: PowerButtonTriggerMode) {
+        viewModelScope.launch {
+            settings.setPowerButtonTriggerMode(mode)
+            PowerButtonTriggerService.syncWithMode(app, mode)
+        }
+    }
+
     // ---- SOS & Low-Battery settings ----
 
     fun saveEmergencyContact(rawPrimaryPhone: String, rawSecondaryPhone: String, message: String) {
@@ -436,6 +451,10 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
             if (settings.isBatteryAlertEnabledSync()) {
                 BatteryAlertMonitor.ensureLiveReceiverRegistered(app)
                 runCatchingCancellable { BatteryAlertMonitor.checkAndAlert(app) }
+            }
+            val powerMode = settings.getPowerButtonTriggerModeSync()
+            if (powerMode != PowerButtonTriggerMode.OFF && !PowerButtonTriggerService.isServiceAlive) {
+                runCatchingCancellable { PowerButtonTriggerService.start(app) }
             }
         }
     }

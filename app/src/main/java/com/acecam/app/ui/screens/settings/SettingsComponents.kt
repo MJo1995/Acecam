@@ -48,11 +48,16 @@ import com.acecam.app.ui.i18n.LocalAceStrings
 import com.acecam.app.ui.theme.AceColors
 import java.util.Locale
 
+/**
+ * Isolates short LTR tokens (e.g. "30 fps", "H.265", "v1.4.0", phone numbers) inside Arabic RTL
+ * strings using Unicode Left-to-Right Isolate (LRI \u2066 ... PDI \u2069) so they never reverse.
+ */
+internal fun String.ltrIsolate(): String = "\u2066$this\u2069"
+
 @Composable
 internal fun SubPageContainer(
     title: String,
     onBack: () -> Unit,
-    onOpenDrawer: () -> Unit,
     content: @Composable () -> Unit
 ) {
     val s = LocalAceStrings.current
@@ -84,13 +89,6 @@ internal fun SubPageContainer(
                     .weight(1f)
                     .padding(horizontal = 4.dp)
             )
-            IconButton(onClick = onOpenDrawer) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_menu),
-                    contentDescription = s.menuDesc,
-                    tint = AceColors.TextSecondary
-                )
-            }
         }
 
         Column(
@@ -149,9 +147,9 @@ internal fun HubCategoryCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = AceColors.Surface,
         border = BorderStroke(
             width = 1.dp,
@@ -161,14 +159,14 @@ internal fun HubCategoryCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (iconRes != null) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(34.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(
                             if (needsAttention) AceColors.AmberFlash.copy(alpha = 0.12f)
@@ -190,7 +188,7 @@ internal fun HubCategoryCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = AceColors.TextPrimary
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -200,17 +198,17 @@ internal fun HubCategoryCard(
             if (statusBadge != null) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(6.dp),
                     color = statusColor.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.4f))
+                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.35f))
                 ) {
                     Text(
                         text = statusBadge,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         fontFamily = FontFamily.Monospace,
                         color = statusColor,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
             }

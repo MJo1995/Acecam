@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                         onOpenLocationSettings = ::openLocationSourceSettings,
                         onOpenSimSettings = ::openSimSettings,
                         onOpenNotificationSettings = ::openNotificationChannelSettings,
+                        onOpenOverlaySettings = ::openOverlayPermissionSettings,
                         onShareItem = ::shareRecording,
                         onOpenExternalVideo = ::openRecordingExternally,
                         onOpenExternalUrl = ::openExternalUrl,
@@ -116,6 +117,19 @@ class MainActivity : ComponentActivity() {
             startActivity(intent)
         } catch (_: Exception) {
             openAppInfoSettings()
+        }
+    }
+
+    private fun openOverlayPermissionSettings() {
+        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+            data = "package:$packageName".toUri()
+        }
+        val opened = runCatching { startActivity(intent); true }.getOrDefault(false)
+        if (!opened) {
+            val fallback = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            if (!runCatching { startActivity(fallback); true }.getOrDefault(false)) {
+                openAppInfoSettings()
+            }
         }
     }
 

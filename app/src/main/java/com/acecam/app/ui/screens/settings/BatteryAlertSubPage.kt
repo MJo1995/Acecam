@@ -18,16 +18,14 @@ import com.acecam.app.ui.theme.AceColors
 internal fun BatteryAlertSubPage(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit,
-    onOpenDrawer: () -> Unit
+    onBack: () -> Unit
 ) {
     val s = LocalAceStrings.current
     val sosConfig = state.sosConfig
 
     SubPageContainer(
         title = s.settingsHubBatteryTitle,
-        onBack = onBack,
-        onOpenDrawer = onOpenDrawer
+        onBack = onBack
     ) {
         SettingsCard(title = s.batteryAlertSectionTitle) {
             SettingLabel(
@@ -49,7 +47,7 @@ internal fun BatteryAlertSubPage(
                 val thresholds = listOf(10, 15, 20)
                 OptionRow(
                     options = thresholds.map { pct ->
-                        Triple("$pct%", sosConfig.batteryAlertThresholdPercent == pct, true)
+                        Triple("$pct%".ltrIsolate(), sosConfig.batteryAlertThresholdPercent == pct, true)
                     },
                     onSelectIndex = { actions.onSelectBatteryThreshold(thresholds[it]) }
                 )
