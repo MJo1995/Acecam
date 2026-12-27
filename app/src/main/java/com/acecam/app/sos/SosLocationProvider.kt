@@ -100,9 +100,11 @@ class SosLocationProvider(private val context: Context) {
     }
 
     /**
-     * Stage 1: Fast location fetch capped at [timeoutMs] (default 3.5s) so SOS never stalls.
+     * Stage 1: Fast yet accurate location fetch capped at [timeoutMs] (default 5s).
+     * Returns immediately (0ms) if a fresh accurate fix (<=60s & <=50m) is already available,
+     * or returns the instant an accurate fix arrives from Fused/GPS/Network within [timeoutMs].
      */
-    suspend fun fetchQuickLocation(timeoutMs: Long = 3_500L): QuickLocationResult {
+    suspend fun fetchQuickLocation(timeoutMs: Long = 5_000L): QuickLocationResult {
         if (!hasLocationPermission()) {
             return QuickLocationResult(
                 snapshot = null,
@@ -128,10 +130,12 @@ class SosLocationProvider(private val context: Context) {
             )
         }
 
-        val live = requestSingleFix(timeoutMs)
+        val live = requestBestFixWithin(timeoutMs) ?: requestSingleFix(minOf(timeoutMs, 2_000L))
         val best = when {
             live != null && (cached == null || SosLocationEvaluator.isBetterFollowUp(cached, live)) -> live
             live != null && SosLocationEvaluator.isImmediatelyUsable(live) -> live
+            live != null && cached != null && live.ageMs <= SosLocationEvaluator.FRESH_LOCATION_MAX_AGE_MS &&
+                live.accuracyMeters <= cached.accuracyMeters -> live
             else -> cached
         }
         if (best != null) {
@@ -146,6 +150,68 @@ class SosLocationProvider(private val context: Context) {
     }
 
     /**
+     * Listens briefly across active providers (Fused/GPS/Network) for up to [timeoutMs] and
+     * completes immediately as soon as an accurate fix (<=50m) arrives; otherwise returns the
+     * most accurate fresh fix observed before timeout.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun requestBestFixWithin(timeoutMs: Long): SosLocationSnapshot? {
+        val activeProviders = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                isProviderEnabledSafe(LocationManager.FUSED_PROVIDER)
+            ) {
+                add(LocationManager.FUSED_PROVIDER)
+            }
+            if (isProviderEnabledSafe(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
+            if (isProviderEnabledSafe(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
+        }
+        if (activeProviders.isEmpty()) return null
+
+        var bestCandidate: SosLocationSnapshot? = null
+        val accurateDeferred = CompletableDeferred<SosLocationSnapshot>()
+
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                val snap = toSnapshot(location)
+                if (snap.accuracyMeters <= 0f) return
+                val prev = bestCandidate
+                if (prev == null || snap.accuracyMeters < prev.accuracyMeters) {
+                    bestCandidate = snap
+                }
+                if (SosLocationEvaluator.isImmediatelyUsable(snap) && !accurateDeferred.isCompleted) {
+                    accurateDeferred.complete(snap)
+                }
+            }
+
+            @Deprecated("Deprecated in Android API 29")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+
+        return try {
+            withContext(Dispatchers.Main.immediate) {
+                for (provider in activeProviders) {
+                    runCatching {
+                        locationManager.requestLocationUpdates(
+                            provider,
+                            500L,
+                            0f,
+                            listener,
+                            Looper.getMainLooper()
+                        )
+                    }
+                }
+            }
+            withTimeoutOrNull(timeoutMs) { accurateDeferred.await() } ?: bestCandidate
+        } finally {
+            withContext(Dispatchers.Main.immediate) {
+                runCatching { locationManager.removeUpdates(listener) }
+            }
+        }
+    }
+
+    /**
      * Stage 2: Waits up to [timeoutMs] (default 20s) for an accurate GPS fix (<=50m)
      * or returns the best improved fix over [baseline], then immediately stops GPS updates.
      */
@@ -157,6 +223,11 @@ class SosLocationProvider(private val context: Context) {
         if (!hasLocationPermission() || !isLocationEnabled()) return null
 
         val activeProviders = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                isProviderEnabledSafe(LocationManager.FUSED_PROVIDER)
+            ) {
+                add(LocationManager.FUSED_PROVIDER)
+            }
             if (isProviderEnabledSafe(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
             if (isProviderEnabledSafe(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
         }

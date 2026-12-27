@@ -164,7 +164,9 @@ object SosMessageBuilder {
         isArabic: Boolean
     ): String {
         val coords = formatCoordinates(location.latitude, location.longitude)
-        if (SosLocationEvaluator.isImmediatelyUsable(location)) {
+        if (SosLocationEvaluator.isImmediatelyUsable(location) ||
+            location.ageMs in 0L..SosLocationEvaluator.FRESH_LOCATION_MAX_AGE_MS
+        ) {
             return if (isArabic) {
                 "انسخ موقعي على الخريطة:\n$coords"
             } else {

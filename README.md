@@ -6,7 +6,7 @@
   <b>العربية</b> • <a href="#english-version">English Below ↓</a> • <a href="README.ar.md">النسخة العربية المستقلة</a>
 </p>
 
-> ### [⬇️ تحميل تطبيق AceCam v1.2.7 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)
+> ### [⬇️ تحميل تطبيق AceCam v1.2.8 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)
 > أندرويد 10 – 16 • معزول 100% عن الإنترنت • بدون إعلانات • مجاني ومفتوح المصدر
 
 تطبيق أندرويد خفيف وهادئ صُمّم لأمانك الشخصي وراحة بالك — يصوّر الفيديو بهدوء والشاشة مغلقة، يبعث استغاثة نصية سريعة بموقعك الدقيق **حتى بدون إنترنت**، وينبّهك قبل ما بطاريتك تفصل، **بدون أي اتصال بالإنترنت وبدون استهلاك للبطارية.**
@@ -30,7 +30,7 @@
 ### 1. أيقونتان سريعتان مستقلتان على الشاشة الخارجية لهاتفك (ويدجت `1×1`)
 بدل ما تفتح التطبيق وتدور على الأزرار في موقف سريع، يتيح لك **AceCam** إضافة **أيقونتين هادئتين على شاشة هاتفك الرئيسية** (تضافان بضغطة من داخل التطبيق) تعملان بشكل مستقل تماماً أو معاً بسلاسة:
 - **أيقونة التصوير السريع (`W1`):** **ضغطة واحدة هادئة** تبدأ التصوير فوراً في الخلفية بدون فتح التطبيق، وضغطة ثانية توقفه وتحفظ الفيديو في الخزنة الخاصة — ولا تؤثر على الاستغاثة الحية (`SOS Live`) إذا كانت تعمل.
-- **أيقونة الاستغاثة السريعة (`W2` — محمية ضد الضغط بالخطأ):** أيقونة منفصلة تماماً؛ لا تعمل بضغطة واحدة بالغلط أبداً — بل بـ **3 ضغطات سريعة مع اهتزاز تأكيدي** + **عدّ تنازلي اختياري (5 ثوانٍ) بزر إلغاء كبير** لتفادي أي إنذار كاذب.
+- **أيقونة الاستغاثة السريعة (`W2` — محمية ضد الضغط بالخطأ):** أيقونة منفصلة تماماً؛ لا تعمل بضغطة واحدة بالغلط أبداً — بل بـ **3 ضغطات سريعة مع اهتزاز تأكيدي واضح** على أندرويد 10–16 + **عدّ تنازلي اختياري (5 ثوانٍ) بزر إلغاء كبير** لتفادي أي إنذار كاذب.
 - **خيار بدء تسجيل الفيديو محلياً عند الاستغاثة (مفعّل افتراضياً ويمكن إيقافه):** عند تأكيد الاستغاثة، يمكن للتطبيق بدء تسجيل فيديو **محلياً داخل خزنتك الخاصة على الجهاز فقط** تلقائياً (إذا لم يكن التسجيل يعمل بالفعل) حتى لا تضطر للضغط على الأيقونتين في الطوارئ — **الفيديو يُحفظ على هاتفك فقط ولا يُرسل أبداً في رسائل الاستغاثة**. وإذا أوقفت هذا الخيار، تصبح أيقونة التصوير وأيقونة الاستغاثة **منفصلتين 100%**.
 
 ### 2. تصوير فيديو هادئ والشاشة مغلقة
@@ -52,11 +52,11 @@
   3. اضغط بحث ← يظهر موقعك بدقة `~1` متر مع زر الاتجاهات (وتعمل حتى على الخرائط الأوفلاين). *(أخبر جهة الطوارئ بهذه الخطوة السريعة مسبقاً.)*
 - **مُختار دولي سريع لأكواد الدول:** يعمل داخل مصر وخارجها مع قائمة دول سريعة قابلة للبحث (عربي/إنجليزي/كود الدولة) وتنسيق دولي تلقائي لـ SMS وواتساب.
 - **فتح واتساب مباشرةً (اختياري — يمكنك إيقافه):** يفتح محادثة رقم الطوارئ برسالة النص ورابط خرائط جوجل القابل للضغط مباشرةً (واتساب لا يتأثر بفلاتر روابط SMS)، وإذا أوقفت واتساب تتحول الاستغاثة إلى **SMS صامت 100% في الخلفية**.
-- **موقعك الدقيق (GPS بدون إنترنت) + `SOS Live`:** يرسل موقعك فورياً ثم رسالة دقيقة لو كنت داخل مبنى، مع خيار تحديثات موقع دورية (`SOS Live`) وزر إيقاف فوري (دون إيقاف تسجيل الفيديو المحلي).
+- **موقع دقيق سريع بدون رسائل مكررة + `SOS Live` ممتد:** يجهّز الـ GPS مسبقاً أثناء العدّ التنازلي ليصل موقعك الدقيق فوراً بدون تأخير (ولا يرسل رسالة تصحيح ثانية إلا إذا تحركت فعلياً بأكثر من `100` متر)، مع خيارات **`SOS Live`** الدورية (`15د / كل 3د`، `30د / كل 5د`، **`1س / كل 10د`**، **`8س / كل ساعة`**) وزر إيقاف فوري دون إيقاف تسجيل الفيديو المحلي.
 
-### 4. تنبيه انخفاض البطارية الذكي
-- **تنبيه محلي مميز على هاتفك:** عندما تنخفض بطاريتك تحت `15%` (أو `10%` / `20%` حسب اختيارك)، ينبّهك التطبيق بإشعار واضح و**3 هزات طويلة مميزة** (مختلفة تماماً عن هزات الاستغاثة) حتى لو الهاتف في جيبك.
-- **رسالة طوارئ اختيارية قبل نفاد البطارية:** يمكنه أيضاً إرسال رسالة SMS تلقائية خالية من الروابط لرقم الطوارئ بنسبة البطارية وآخر إحداثيات قبل أن يفصل الهاتف.
+### 4. تنبيه انخفاض البطارية الذكي + طمأنة توصيل الشاحن
+- **تنبيه فوري ومميز على هاتفك:** بمجرد وصول بطاريتك إلى `15%` (أو `10%` / `20%` حسب اختيارك)، ينبّهك التطبيق فوراً بإشعار واضح و**3 هزات طويلة مميزة**، ويتكرر بهدوء كل **5 دقائق** (بحد أقصى 4 مرات) حتى توصيل الشاحن.
+- **رسالة طوارئ بالموقع + رسالة طمأنة عند الشحن:** يرسل تلقائياً رسالة SMS خالية من الروابط لرقم الطوارئ بنسبة البطارية وإحداثيات موقعك (مع كاش محلي احتياطي عند تقييد الـ GPS في الخلفية)، وبمجرد توصيل الشاحن يرسل **رسالة طمأنة واحدة بالموقع** ويوقف التنبيهات تلقائياً.
 
 ---
 
@@ -66,16 +66,16 @@
 |---|---|
 | **العزل عن الإنترنت** | أوفلاين 100% — صفر إنترنت، صفر إعلانات، صفر تتبع |
 | **استهلاك البطارية** | خفيف جداً — بدون معاينة كاميرا، ولا استهلاك في الخلفية أثناء التوقف |
-| **أيقونات الشاشة الخارجية** | أيقونة للتصوير (ضغطة واحدة) + أيقونة منفصلة للاستغاثة (3 ضغطات) + خيار تسجيل محلي تلقائي عند الاستغاثة |
-| **الاستغاثة والموقع** | رسالتا SMS بدون روابط (نص 70 حرفاً + إحداثيات للنسخ في الخريطة) + واتساب برابط مباشر + مُختار دولي + `SOS Live` |
-| **تنبيه البطارية** | إشعار + 3 هزات طويلة مميزة على هاتفك (+ SMS اختياري بآخر موقع) |
+| **أيقونات الشاشة الخارجية** | أيقونة للتصوير (ضغطة واحدة) + أيقونة منفصلة للاستغاثة (3 ضغطات مع اهتزاز) + خيار تسجيل محلي تلقائي |
+| **الاستغاثة والموقع** | رسالتا SMS بدون روابط (نص 70 حرفاً + إحداثيات دقيقة) + واتساب برابط مباشر + مُختار دولي + `SOS Live` حتى 8 ساعات |
+| **تنبيه البطارية والشحن** | تنبيه فوري + 3 هزات طويلة + SMS بالموقع كل 5 دقائق (حد أقصى 4) + رسالة طمأنة بالموقع عند توصيل الشاحن |
 | **سهولة الإعداد واللغة** | إعدادات مقسّمة + معاينة حية لرسائل SMS + اختبار SMS حقيقي + ترجمة كاملة (عربي وإنجليزي) |
 
 ---
 
 ## التحميل والتثبيت (في دقيقة واحدة)
 
-1. حمّل ملف **[⬇️ `AceCam-v1.2.7-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لو أردت ملف التحقق `SHA256`)*.
+1. حمّل ملف **[⬇️ `AceCam-v1.2.8-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لو أردت ملف التحقق `SHA256`)*.
 2. اضغط على الملف لتثبيته على هاتفك.
    > **ملاحظة حول Google Play Protect عند أول تثبيت:** لأن التطبيق يُثبّت مباشرةً من GitHub (خارج متجر Google Play) ويستخدم صلاحية `SEND_SMS` والموقع (`GPS`) للاستغاثة بدون إنترنت، قد يطلب Google Play Protect إجراء فحص روتيني عند التثبيت لأول مرة. التطبيق **لا يملك صلاحية الإنترنت (`INTERNET`) نهائياً** — ولا يمكنه الاتصال بأي خادم — والكود بالكامل مفتوح المصدر هنا للمراجعة والتحقق.
 3. عند أول فتح، اتبع شاشة الإعداد السريع لتفعيل الصلاحيات وإضافة الأيقونات السريعة على شاشتك الرئيسية في دقيقة واحدة.
@@ -99,7 +99,7 @@
   <a href="#acecam--أمانك-الشخصي-في-جيبك-بهدوء-وبخصوصية-تامة">العربية بالأعلى ↑</a> • <b>English</b>
 </p>
 
-> ### [⬇️ Direct Download AceCam v1.2.7 (APK — 4.1 MB)](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)
+> ### [⬇️ Direct Download AceCam v1.2.8 (APK — 4.1 MB)](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)
 > Android 10 – 16 • 100% Isolated from Internet • Zero Ads • Free & Open Source
 
 Lightweight, dark, and completely isolated from the internet — records video quietly with your screen off, sends fast offline text + GPS SOS alerts, and warns you before your battery dies, **with zero internet permission and minimal battery impact.**
@@ -117,7 +117,7 @@ Lightweight, dark, and completely isolated from the internet — records video q
 ### 1. Two Independent Home Screen Icons (1×1 Widgets)
 Place two calm, borderless icons directly on your phone's home screen with one tap from inside the app — working seamlessly both independently and concurrently:
 - **Quick Record Icon (`W1`):** One calm tap starts background recording without opening the app; tap again to stop and save privately (never interrupts active `SOS Live`).
-- **Quick SOS Icon (`W2`, Accidental-Press Protected):** Completely separate from the Record icon — requires **3 rapid taps + vibration** and an **optional 5-second Cancel countdown** so accidental pocket presses never trigger false alarms.
+- **Quick SOS Icon (`W2`, Accidental-Press Protected):** Completely separate from the Record icon — requires **3 rapid taps + reliable haptic vibration** (Android 10–16) and an **optional 5-second Cancel countdown** so accidental pocket presses never trigger false alarms.
 - **Optional Local-Only Auto-Record on SOS (ON by default, toggleable OFF):** When confirmed, SOS can automatically start recording video **locally into your private vault** (if not already recording) so you never have to tap both widgets in an emergency. **Video is strictly stored on-device and NEVER sent in SOS messages.** Turn it OFF to keep `W1` and `W2` 100% separate.
 
 ### 2. Quiet Screen-Off Video Recording
@@ -135,17 +135,17 @@ Place two calm, borderless icons directly on your phone's home screen with one t
   3. Tap Search → your exact location (~1m precision) appears with Directions (even works on offline maps). *(Share this quick tip with your emergency contact ahead of time.)*
 - **Offline International Country Code Picker:** Searchable worldwide dial code selector (works inside Egypt and globally) with automatic trunk-zero normalization for both SMS and WhatsApp.
 - **Optional WhatsApp SOS (Text + Clickable Maps Link):** Opens WhatsApp directly to your emergency contact with your SOS text and clickable `https://maps.google.com/?q=...` link ready to send (WhatsApp is unaffected by carrier SMS filters; no video attachment) — or turn WhatsApp Off for 100% silent background SMS only.
-- **2-Stage Accurate Offline GPS & SOS Live:** Attaches location right away, follows up with an exact fix if indoors, and supports periodic link-free `SOS Live` SMS updates without interrupting local video recording.
+- **Fast Accurate GPS & Extended `SOS Live`:** Pre-warms GPS during the 5-second countdown for instant accurate coordinates without duplicate stationary follow-up SMS (`< 100m`), plus periodic link-free **`SOS Live`** updates (`15m / 3m`, `30m / 5m`, **`1h / 10m`**, **`8h / 1h`**) without interrupting local video recording.
 
-### 4. Smart Low-Battery Alert
-- Alerts **you** at `15%` (`10% / 15% / 20%`) with a notification and **3 unmistakable long vibration pulses** (distinct from SOS taps) — plus an optional one-time link-free SMS with your battery level and last coordinates before your phone powers off.
+### 4. Smart Low-Battery Alert & Safe-Charging Notice
+- Alerts **you** immediately at `15%` (`10% / 15% / 20%`) with a notification and **3 unmistakable long vibration pulses**, repeating gently every **5 minutes** (max 4 per cycle) until plugged in — plus optional link-free SMS with your battery level and live/cached GPS coordinates, and **one reassuring SMS with location** once the charger is connected.
 
 ### 5. Clean Settings & Instant Bilingual UI
 - Organized Settings hub with dedicated sub-screens, live 2-SMS preview, direct one-tap permission buttons, and full Arabic (RTL) / English (LTR) localization across screens, notifications, and the Quick Settings tile.
 
 ## Download & Install
 
-1. Tap the button above or download **[`AceCam-v1.2.7-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)** directly *(or visit the [Release page](https://github.com/MJo1995/Acecam/releases/latest) for `SHA256SUMS.txt`)*.
+1. Tap the button above or download **[`AceCam-v1.2.8-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)** directly *(or visit the [Release page](https://github.com/MJo1995/Acecam/releases/latest) for `SHA256SUMS.txt`)*.
 2. Tap to install and complete the 1-minute setup screen.
    > **Note on Google Play Protect (first install):** Because AceCam is sideloaded directly from GitHub (outside Google Play) and requests `SEND_SMS` + `GPS` for offline emergency alerts, Google Play Protect may prompt a routine scan on first install. AceCam has **ZERO `INTERNET` permissions** — it cannot reach any server — and is 100% open source.
 3. **Staying up to date (100% offline):** AceCam automatically prompts you every 30 days to open GitHub and verify you're on the latest version (never shown while recording or during SOS), plus a one-tap **Check GitHub for Updates** button in Settings. You can also click **Watch → Custom → Releases** on GitHub for automatic email alerts.

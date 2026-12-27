@@ -268,6 +268,35 @@ class SosFeatureBlackBoxSpecTest {
         assertFalse(SosLocationEvaluator.isBetterFollowUp(accurateFix, worseFix))
     }
 
+    @Test
+    fun locationEvaluator_suppressesStationaryFollowUpJitterUnder100mAndAllowsRealMoves() {
+        // Stationary phone jitter (~32m between coarse 80m indoor fix and refined 15m GPS fix)
+        val indoorCoarse = SosLocationSnapshot(27.79450, 30.84532, 80f, 4_000L)
+        val refinedSameSpot = SosLocationSnapshot(27.79428, 30.84510, 15f, 1_000L)
+        val jitterMeters = SosLocationEvaluator.distanceMeters(
+            indoorCoarse.latitude,
+            indoorCoarse.longitude,
+            refinedSameSpot.latitude,
+            refinedSameSpot.longitude
+        )
+        assertTrue("Expected ~32m jitter, was $jitterMeters", jitterMeters in 20.0..50.0)
+        assertFalse(
+            "Should NOT send a duplicate 2nd SMS when refined fix is <100m away",
+            SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, refinedSameSpot)
+        )
+
+        // Missing Stage 1 fix -> MUST send follow-up SMS
+        assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(null, refinedSameSpot))
+
+        // Real distance shift (~350m away) -> MUST send follow-up correction SMS
+        val movedFix = SosLocationSnapshot(27.79750, 30.84650, 14f, 1_000L)
+        assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, movedFix))
+
+        // Fresh indoor fix (<= 60s old) uses current-location phrasing rather than "آخر موقع (1د)"
+        val freshIndoorSms = SosMessageBuilder.buildSmsLocationInstructionMessage(indoorCoarse, isArabic = true)
+        assertTrue(freshIndoorSms.startsWith("انسخ موقعي على الخريطة:"))
+    }
+
     // =========================================================================
     // 5. Low-Battery Alert Hysteresis (Once Per Charge Cycle)
     // =========================================================================

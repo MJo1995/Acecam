@@ -184,8 +184,23 @@ class SosDispatchService : Service() {
                 }
             }
 
+            // Pre-warm GPS silently during countdown so dispatch gets an accurate fix in 0ms;
+            // automatically cancelled if user taps Cancel.
+            val warmupJob = if (cfg.includeGps) {
+                launch {
+                    runCatching {
+                        locationProvider.fetchQuickLocation(timeoutMs = totalSeconds * 1_000L)
+                    }
+                }
+            } else {
+                null
+            }
+
             for (sec in totalSeconds downTo 1) {
-                if (!isActive) return@launch
+                if (!isActive) {
+                    warmupJob?.cancel()
+                    return@launch
+                }
                 SosStateHolder.update {
                     it.copy(isCountdownActive = true, countdownRemainingSec = sec)
                 }
@@ -202,6 +217,7 @@ class SosDispatchService : Service() {
                 delay(1_000L)
             }
 
+            warmupJob?.cancel()
             if (isActive) {
                 isCountdownRunning = false
                 isDispatchRunning = true
@@ -294,9 +310,9 @@ class SosDispatchService : Service() {
             }
         }
 
-        // Stage 1: Fast GPS (<= 3.5s, or 0ms if fresh & accurate <= 50m cached)
+        // Stage 1: Fast yet accurate GPS (<= 5s, or 0ms if countdown pre-warmed / fresh <= 50m cached)
         val quickLocation = if (cfg.includeGps) {
-            locationProvider.fetchQuickLocation(timeoutMs = 3_500L)
+            locationProvider.fetchQuickLocation(timeoutMs = 5_000L)
         } else {
             QuickLocationResult(snapshot = null, isLocationDisabled = false, needsAccurateFollowUp = false)
         }
@@ -354,7 +370,7 @@ class SosDispatchService : Service() {
         // Clear isDispatching flag so SosCountdownActivity finishes promptly
         SosStateHolder.update { it.copy(isDispatching = false) }
 
-        // Auto SMS sequence: SMS #1 (user SOS text) -> 2.5s -> SMS #2 (GPS + Google Maps guide) -> optional SMS #3 (link)
+        // Auto SMS sequence: SMS #1 (user SOS text) -> 3s -> SMS #2 (GPS + Maps guide) -> optional SMS #3 (link)
         var smsResult: SmsSendResult? = null
         if (cfg.autoSmsEnabled) {
             val dispatchRes = SosSmsSender.sendSosSmsSequence(
@@ -366,7 +382,8 @@ class SosDispatchService : Service() {
         }
         val smsSent = smsResult is SmsSendResult.Sent
 
-        // Stage 2: Background 20s accurate GPS follow-up if indoor/cold-start delayed fix
+        // Stage 2: Background 20s accurate GPS follow-up ONLY if Stage 1 lacked an accurate fix,
+        // and ONLY sends a 2nd location SMS if Stage 1 had no fix OR coordinates moved >= 100m.
         val hasLiveStage = cfg.sosLiveDuration != SosLiveDuration.OFF
         if (cfg.includeGps &&
             cfg.autoSmsEnabled &&
@@ -383,7 +400,9 @@ class SosDispatchService : Service() {
                 baseline = quickLocation.snapshot,
                 timeoutMs = 20_000L
             )
-            if (accurate != null) {
+            if (accurate != null &&
+                SosLocationEvaluator.shouldSendFollowUpSms(quickLocation.snapshot, accurate)
+            ) {
                 val followUpMessages = buildList {
                     add(
                         SosMessageBuilder.buildSmsFollowUpGpsMessage(
