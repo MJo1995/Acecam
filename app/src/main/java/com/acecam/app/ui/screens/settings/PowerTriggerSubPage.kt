@@ -114,6 +114,46 @@ internal fun PowerTriggerSubPage(
             }
         }
 
+        if (mode == PowerButtonTriggerMode.SOS && state.sosConfig.autoRecordOnSos) {
+            if (!status.hasOverlayPermission) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = AceColors.Surface,
+                    border = BorderStroke(1.dp, AceColors.AmberFlash.copy(alpha = 0.65f))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = s.powerTriggerSosAutoRecordTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = AceColors.AmberFlash
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = s.powerTriggerSosAutoRecordBodyNeedsOverlay,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AceColors.TextMuted,
+                            lineHeight = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        AmberActionButton(
+                            label = s.powerTriggerOverlayButton,
+                            onClick = actions.onOpenOverlaySettings
+                        )
+                    }
+                }
+            } else {
+                SettingsCard(title = s.powerTriggerSosAutoRecordTitle) {
+                    Text(
+                        text = s.powerTriggerSosAutoRecordBodyGranted,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AceColors.TextMuted,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+        }
+
         SettingsCard(title = s.powerTriggerNoteTitle) {
             Text(
                 text = s.powerTriggerNoteBody,

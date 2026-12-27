@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.4.0"
+      APP_VERSION: "1.4.1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,31 +73,31 @@ jobs:
           cat <<'EOF' > release-notes.md
           <div dir="rtl">
 
-          ### AceCam v1.4.0 — أمانك الشخصي بـ 4 ضغطات، أوفلاين 100%
+          ### AceCam v1.4.1 — إصلاحات موثوقية اختصار زر الباور والتصوير التلقائي من شاشة القفل
 
-          تطبيق أمان شخصي لأندرويد يجمع في مكان واحد: **تصوير فيديو بهدوء والشاشة مغلقة**، **استغاثة فورية بموقعك الدقيق عبر الرسائل النصية (SMS)** بدون إنترنت، و**تنبيه ذكي قبل نفاد البطارية** — معزول تماماً عن الإنترنت وبدون إعلانات.
+          تحديث صيانة مهم يحسّن استجابة **اختصار زر الباور (4 ضغطات)** على شاشات OLED/120Hz وأندرويد 14–16، ويضمن عمل التصوير التلقائي مع الاستغاثة حتى والشاشة مقفولة — مع الحفاظ على `0%` صلاحيات إنترنت.
 
-          **أبرز ما يقدمه الإصدار v1.4.0:**
-          - **اختصار زر الباور (4 ضغطات سريعة):** يعمل والشاشة مفتوحة أو مقفولة خلال 2.5 ثانية لإطلاق **الاستغاثة (SOS)** أو **بدء وإيقاف التصوير** مع اهتزاز تأكيدي، حماية ضد الضغط بالخطأ والأحداث المكررة، ومهلة تبريد 4 ثوانٍ — مقفول افتراضياً ويعتمد على خدمة `specialUse` خفيفة جداً بدون WakeLock أو استهلاك بطارية عند الإيقاف.
-          - **إعادة تصميم شاشة الإعدادات بعرض كامل:** إزالة القائمة الجانبية المكررة ونقل التصميم النظيف مباشرةً إلى تبويب الإعدادات بصفوف مضغوطة وشارات حالة حية وهيدر واضح للإصدار والمطوّر، مع إصلاح اتجاه النصوص الإنجليزية القصيرة (مثل `30 fps` و`60 fps`) داخل الواجهة العربية RTL.
-          - **تشديد R8 والأمان:** إضافة قواعد ProGuard صريحة لخدمة `PowerButtonTriggerService` و`PowerButtonTriggerMode`، والحفاظ التام على `0%` صلاحيات إنترنت وبدون `AccessibilityService`.
+          **ما الجديد في v1.4.1:**
+          - **توسيع نافذة الـ 4 ضغطات إلى 5 ثوانٍ (وبحد أقصى 1.8 ثانية بين كل ضغطة):** يتوافق مع سرعة قفل وفتح شاشات OLED/120Hz الحديثة بدون إسقاط الضغطات، مع تسجيل مستقبل بث الشاشة بوضع `RECEIVER_EXPORTED` لاستقبال إشارات النظام بموثوقية كاملة.
+          - **دعم شاشة القفل لبدء الكاميرا على أندرويد 14–16:** تفعيل `showWhenLocked` لنشاط `WidgetTrampolineActivity` الشفاف (1×1 بكسل) لبدء التصوير من الخلفية بزر الباور أو عبر «التصوير التلقائي مع SOS» دون فتح القفل.
+          - **توضيح تداخل SOS + التصوير التلقائي:** إضافة تنبيه واضح في صفحة اختصار زر الباور عند تفعيل التصوير التلقائي مع SOS مع زر مباشر لإذن «الظهور فوق التطبيقات» عند الحاجة.
 
-          حمّل ملف **`AceCam-v1.4.0-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
+          حمّل ملف **`AceCam-v1.4.1-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
 
           </div>
 
           ---
 
-          ### AceCam v1.4.0 — 4-Press Power Shortcut & Cleaner Full-Width Settings
+          ### AceCam v1.4.1 — Power Button Shortcut & Lockscreen Auto-Record Hotfix
 
-          A privacy-first Android safety app that brings together **discreet screen-off video recording**, **instant offline SMS SOS with your exact location**, and **smart low-battery & safe-charging alerts** — completely offline with zero ads.
+          A focused reliability hotfix improving **4-press Power Button** detection on OLED/120Hz Android 14–16 devices and ensuring background SOS auto-recording starts cleanly even while the screen is locked — still 100% offline with zero `INTERNET` permissions.
 
-          **Highlights in v1.4.0:**
-          - **4-Press Power Button Shortcut:** Trigger **offline SOS** or **start/stop background recording** with 4 rapid power presses within 2.5s — works whether the screen is on or locked, with haptic confirmation, duplicate-broadcast debounce, and a 4s cooldown. Disabled by default; runs a lightweight `specialUse` listener with zero WakeLocks and zero background activity when Off.
-          - **Full-Width Settings Redesign:** Removed the redundant navigation drawer and brought its clean compact layout directly into the Settings tab with live status badges, version & developer header, and Bidi-isolated short English labels (`30 fps`, `60 fps`, `H.265`) in Arabic RTL.
-          - **R8 Hardening & Privacy:** Explicit ProGuard keep rules for `PowerButtonTriggerService` and `PowerButtonTriggerMode`, staying 100% offline (zero `INTERNET` permissions, zero `AccessibilityService`).
+          **Fixes in v1.4.1:**
+          - **Realistic OLED Timing Window (5s / 1.8s max gap):** Widened the 4-press screen-toggle window from 2.5s to 5s (max 1.8s gap) to match real OLED/LTPO lockscreen transition latency, and registered the protected system screen broadcast receiver with `RECEIVER_EXPORTED`.
+          - **Lockscreen-Safe Camera Trampoline (Android 14–16):** Enabled `showWhenLocked` on the 1×1 transparent `WidgetTrampolineActivity` and added an idempotent `ACTION_START_ONLY` path so both Power Button → Record and background `SOS + autoRecordOnSos` legally start camera recording while the screen is locked.
+          - **Clearer SOS + Auto-Record Guidance:** Added an inline status/permission card in Power Button settings whenever SOS mode is active alongside Auto-Record with SOS.
 
-          Download **`AceCam-v1.4.0-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
+          Download **`AceCam-v1.4.1-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then

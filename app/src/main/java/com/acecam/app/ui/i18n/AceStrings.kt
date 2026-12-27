@@ -341,6 +341,9 @@ interface AceStrings {
     val powerTriggerSosMissingTitle: String
     val powerTriggerSosMissingBody: String
     val powerTriggerOpenSosButton: String
+    val powerTriggerSosAutoRecordTitle: String
+    val powerTriggerSosAutoRecordBodyGranted: String
+    val powerTriggerSosAutoRecordBodyNeedsOverlay: String
     val powerTriggerNoteTitle: String
     val powerTriggerNoteBody: String
 
@@ -651,7 +654,7 @@ object EnglishStrings : AceStrings {
     override val powerTriggerSummaryRecord = "4 rapid presses start or stop recording"
     override val powerTriggerSectionTitle = "Power Button (4 Presses)"
     override val powerTriggerModeLabel = "Shortcut Action"
-    override val powerTriggerModeSubtitle = "Press the power button 4 times within 2.5s — works with screen on or locked."
+    override val powerTriggerModeSubtitle = "Press the power button 4 times within 5s — works with screen on or locked."
     override val powerTriggerOptionOff = "Off"
     override val powerTriggerOptionSos = "SOS Alert"
     override val powerTriggerOptionRecord = "Record"
@@ -661,6 +664,9 @@ object EnglishStrings : AceStrings {
     override val powerTriggerSosMissingTitle = "Emergency Number Not Set"
     override val powerTriggerSosMissingBody = "Add at least one emergency contact in SOS settings so 4 power presses can send alerts."
     override val powerTriggerOpenSosButton = "Open SOS Settings"
+    override val powerTriggerSosAutoRecordTitle = "Auto-Record with SOS is Active"
+    override val powerTriggerSosAutoRecordBodyGranted = "4 power presses will trigger SOS and also start local video recording automatically (per your SOS settings)."
+    override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 power presses will send SOS. Allow 'Display over other apps' so auto-recording can also start while the screen is off."
     override val powerTriggerNoteTitle = "Quick Note"
     override val powerTriggerNoteBody = "Disable your phone's 'Double-press power for camera' shortcut if enabled so it doesn't interrupt 4 presses. Uses a lightweight listener that does not run when Off."
 }
@@ -962,7 +968,7 @@ object ArabicStrings : AceStrings {
     override val powerTriggerSummaryRecord = "4 ضغطات سريعة لبدء وإيقاف التصوير"
     override val powerTriggerSectionTitle = "اختصار زر الباور (4 ضغطات)"
     override val powerTriggerModeLabel = "وظيفة الاختصار"
-    override val powerTriggerModeSubtitle = "اضغط زر الباور 4 مرات سريعة خلال 2.5 ثانية — يعمل والشاشة مفتوحة أو مقفولة."
+    override val powerTriggerModeSubtitle = "اضغط زر الباور 4 مرات متتالية خلال 5 ثوانٍ — يعمل والشاشة مفتوحة أو مقفولة."
     override val powerTriggerOptionOff = "إيقاف"
     override val powerTriggerOptionSos = "استغاثة SOS"
     override val powerTriggerOptionRecord = "بدء وإيقاف التصوير"
@@ -972,6 +978,9 @@ object ArabicStrings : AceStrings {
     override val powerTriggerSosMissingTitle = "لم يتم إضافة رقم طوارئ بعد"
     override val powerTriggerSosMissingBody = "أضف رقم طوارئ واحدًا على الأقل في إعدادات SOS حتى يعمل الاختصار."
     override val powerTriggerOpenSosButton = "فتح إعدادات الطوارئ (SOS)"
+    override val powerTriggerSosAutoRecordTitle = "التصوير التلقائي مع SOS مفعّل"
+    override val powerTriggerSosAutoRecordBodyGranted = "4 ضغطات باور ستُطلق الاستغاثة وتبدأ التصوير محليًا تلقائيًا أيضًا (حسب إعدادات الطوارئ)."
+    override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 ضغطات باور سترسل الاستغاثة. فعّل إذن «الظهور فوق التطبيقات» حتى يبدأ التصوير التلقائي أيضًا والشاشة مقفولة."
     override val powerTriggerNoteTitle = "ملاحظة سريعة"
     override val powerTriggerNoteBody = "عطّل اختصار «ضغطتين باور للكاميرا» من إعدادات الهاتف لو كان مفعّلًا حتى لا يقاطع الـ 4 ضغطات. الميزة تستخدم خدمة خفيفة جدًا ولا تعمل عند الإيقاف."
 }

@@ -13,9 +13,11 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.acecam.app.AceCamApp
+import com.acecam.app.WidgetTrampolineActivity
 import com.acecam.app.data.SettingsRepository
 import com.acecam.app.service.RecordingService
 import com.acecam.app.service.RecordingStateHolder
@@ -328,7 +330,25 @@ class SosDispatchService : Service() {
         if (recordDecision == SosAutoRecordDecision.START_LOCAL_RECORDING) {
             autoRecordDispatchedToFg = SosStateHolder.emitAutoRecordStart()
             if (!autoRecordDispatchedToFg) {
-                runCatching { RecordingService.start(applicationContext) }
+                val launchedViaOverlay = if (Settings.canDrawOverlays(applicationContext)) {
+                    runCatching {
+                        startActivity(
+                            Intent(applicationContext, WidgetTrampolineActivity::class.java).apply {
+                                action = WidgetTrampolineActivity.ACTION_START_ONLY
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_NO_ANIMATION
+                                )
+                            }
+                        )
+                        true
+                    }.getOrDefault(false)
+                } else {
+                    false
+                }
+                if (!launchedViaOverlay) {
+                    runCatching { RecordingService.start(applicationContext) }
+                }
             }
             if (cfg.whatsAppEnabled) {
                 delay(AUTO_RECORD_WHATSAPP_HANDOFF_MS)

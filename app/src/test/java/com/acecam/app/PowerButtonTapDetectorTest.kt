@@ -51,27 +51,42 @@ class PowerButtonTapDetectorTest {
     }
 
     @Test
-    fun slowTogglesOutside2500msWindowResetCounter() {
+    fun realisticOledScreenCadenceWithin5000msTriggers() {
+        var now = 15_000L
+        val detector = PowerButtonTapDetector(clockMs = { now })
+
+        // 4 toggles spaced 1200ms apart (3600ms total) simulating OLED/120Hz lockscreen transitions
+        assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_OFF, now))
+        now += 1_200L
+        assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_ON, now))
+        now += 1_200L
+        assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_OFF, now))
+        now += 1_200L
+        assertTrue(detector.onScreenEvent(ScreenToggleEvent.SCREEN_ON, now))
+    }
+
+    @Test
+    fun slowTogglesOutside5000msWindowResetCounter() {
         var now = 20_000L
         val detector = PowerButtonTapDetector(clockMs = { now })
 
-        // 3 taps at t=0, 900, 1800ms
+        // 3 taps at t=0, 1700, 3400ms
         assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_OFF, now))
-        now += 900L
+        now += 1_700L
         assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_ON, now))
-        now += 900L
+        now += 1_700L
         assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_OFF, now))
 
-        // 4th tap at t=2600ms exceeds 2500ms window -> must reset to count=1 (no trigger)
-        now += 800L
+        // 4th tap at t=5100ms exceeds 5000ms window -> must reset to count=1 (no trigger)
+        now += 1_700L
         assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_ON, now))
 
         // 3 more rapid taps from this reset point complete a valid 4-tap burst
-        now += 400L
+        now += 500L
         assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_OFF, now))
-        now += 400L
+        now += 500L
         assertFalse(detector.onScreenEvent(ScreenToggleEvent.SCREEN_ON, now))
-        now += 400L
+        now += 500L
         assertTrue(detector.onScreenEvent(ScreenToggleEvent.SCREEN_OFF, now))
     }
 

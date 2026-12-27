@@ -123,8 +123,8 @@ class PowerButtonTapDetector(
 
     companion object {
         const val DEFAULT_REQUIRED_TAPS = 4
-        const val DEFAULT_WINDOW_MS = 2_500L
-        const val DEFAULT_MAX_GAP_MS = 1_100L
+        const val DEFAULT_WINDOW_MS = 5_000L
+        const val DEFAULT_MAX_GAP_MS = 1_800L
         const val DEFAULT_COOLDOWN_MS = 4_000L
         const val DEFAULT_DUPLICATE_DEBOUNCE_MS = 180L
         private const val NO_TIMESTAMP = Long.MIN_VALUE

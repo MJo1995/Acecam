@@ -8,7 +8,7 @@
 
 **AceCam** هو تطبيق أمان شخصي لأندرويد يعمل **بدون إنترنت نهائياً**، صُمّم ليكون معك بهدوء في المواقف اليومية أو الطارئة. يجمع التطبيق في مكان واحد كل ما تحتاجه لتطمئن على نفسك ومن تحب: **تصوير فيديو بهدوء والشاشة مغلقة** لتوثيق ما يحدث، و**استغاثة سريعة تصل لشخصين من اختيارك مع موقعك الدقيق** حتى في غياب الإنترنت، و**تنبيه قبل نفاد بطاريتك** حتى لا ينقطع تواصلك فجأة — كل ذلك من أيقونات سريعة على شاشتك الرئيسية، بدون إعلانات وبدون أي اتصال بالإنترنت.
 
-> ### [⬇️ تحميل AceCam v1.4.0 (أندرويد)](https://github.com/MJo1995/Acecam/releases/download/v1.4.0/AceCam-v1.4.0-universal.apk)
+> ### [⬇️ تحميل AceCam v1.4.1 (أندرويد)](https://github.com/MJo1995/Acecam/releases/download/v1.4.1/AceCam-v1.4.1-universal.apk)
 > يعمل على أندرويد 10 – 16 • بدون إنترنت 100% • بدون إعلانات • مجاني ومفتوح المصدر
 
 ---
@@ -24,7 +24,7 @@
 
 ## التحميل والبدء في دقيقة واحدة
 
-1. حمّل ملف **[`AceCam-v1.4.0-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.4.0/AceCam-v1.4.0-universal.apk)** وقم بتثبيته على هاتفك *(قد يعرض Google Play Protect فحصاً روتينياً عند أول تثبيت لأن التطبيق خارج المتجر، وهو معزول تماماً عن الإنترنت ومفتوح المصدر بالكامل)*.
+1. حمّل ملف **[`AceCam-v1.4.1-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.4.1/AceCam-v1.4.1-universal.apk)** وقم بتثبيته على هاتفك *(قد يعرض Google Play Protect فحصاً روتينياً عند أول تثبيت لأن التطبيق خارج المتجر، وهو معزول تماماً عن الإنترنت ومفتوح المصدر بالكامل)*.
 2. افتح التطبيق واتبع شاشة الإعداد السريع لإضافة أرقام الطوارئ وأيقونات الشاشة الرئيسية.
 3. **معلومة مفيدة لجهات الطوارئ:** عند وصول رسالة الموقع، يكفي نسخ أرقام الإحداثيات ولصقها في **خرائط جوجل** أو **خرائط أبل** ليظهر مكانك الدقيق مباشرةً (حتى على الخرائط بدون إنترنت).
 
@@ -46,7 +46,7 @@
 
 **AceCam** is a calm, **100% offline** Android personal safety app designed to look out for you in everyday life and emergencies. Everything works together in one place: **discreet screen-off video recording** to document dangerous situations safely on your phone, **instant offline SOS alerts with your exact location** to up to **two trusted contacts**, and **smart low-battery alerts** so you never go unreachable unexpectedly — all accessible from simple Home Screen icons with zero ads and zero internet access.
 
-> ### [⬇️ Download AceCam v1.4.0 (Android)](https://github.com/MJo1995/Acecam/releases/download/v1.4.0/AceCam-v1.4.0-universal.apk)
+> ### [⬇️ Download AceCam v1.4.1 (Android)](https://github.com/MJo1995/Acecam/releases/download/v1.4.1/AceCam-v1.4.1-universal.apk)
 > Android 10 – 16 • 100% Offline • Zero Ads • Free & Open Source
 
 ---
@@ -62,7 +62,7 @@
 
 ## Get Started in 1 Minute
 
-1. Download and install **[`AceCam-v1.4.0-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.4.0/AceCam-v1.4.0-universal.apk)** *(Google Play Protect may run a routine first-install check since the app is installed directly from GitHub; AceCam has zero internet access and is 100% open source)*.
+1. Download and install **[`AceCam-v1.4.1-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.4.1/AceCam-v1.4.1-universal.apk)** *(Google Play Protect may run a routine first-install check since the app is installed directly from GitHub; AceCam has zero internet access and is 100% open source)*.
 2. Open the app and follow the quick setup screen to add your emergency contacts and Home Screen icons.
 3. **Quick tip for your contacts:** Copy the coordinates from the SOS SMS and paste them into **Google Maps** or **Apple Maps** to see your exact spot immediately (even on offline maps).
 
