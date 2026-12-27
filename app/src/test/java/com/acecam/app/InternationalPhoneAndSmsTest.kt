@@ -112,7 +112,9 @@ class InternationalPhoneAndSmsTest {
             SosMessageBuilder.buildSmsFollowUpGpsMessage(-179.99999, -179.99999, isArabic = true),
             SosMessageBuilder.buildSmsLiveUpdateMessage(-179.99999, -179.99999, updateNumber = 99, isArabic = true),
             SosMessageBuilder.buildSmsBatteryAlertMessage(100, worstFresh, isArabic = true),
+            SosMessageBuilder.buildSmsBatterySafeMessage(100, worstFresh, isArabic = true),
             SosMessageBuilder.buildSmsBatteryAlertMessage(15, null, isArabic = true),
+            SosMessageBuilder.buildSmsBatterySafeMessage(22, null, isArabic = true),
             SosMessageBuilder.buildRealSmsTestMessage(isArabic = true)
         )
 
@@ -125,7 +127,7 @@ class InternationalPhoneAndSmsTest {
             assertFalse("Arabic SMS must contain zero brand keyword (Google): $msg", msg.contains("google", ignoreCase = true))
         }
         // Coordinate-bearing Arabic messages include exact worst-case coords and carrier-safe Maps hint
-        for (msg in arMessages.take(6)) {
+        for (msg in arMessages.take(7)) {
             assertTrue("Expected coordinates in: $msg", msg.contains(expectedCoords))
             assertTrue("Expected map phrasing in: $msg", msg.contains("على الخريطة"))
         }
@@ -137,7 +139,9 @@ class InternationalPhoneAndSmsTest {
             SosMessageBuilder.buildSmsFollowUpGpsMessage(-179.99999, -179.99999, isArabic = false),
             SosMessageBuilder.buildSmsLiveUpdateMessage(-179.99999, -179.99999, updateNumber = 99, isArabic = false),
             SosMessageBuilder.buildSmsBatteryAlertMessage(100, worstFresh, isArabic = false),
+            SosMessageBuilder.buildSmsBatterySafeMessage(100, worstFresh, isArabic = false),
             SosMessageBuilder.buildSmsBatteryAlertMessage(15, null, isArabic = false),
+            SosMessageBuilder.buildSmsBatterySafeMessage(22, null, isArabic = false),
             SosMessageBuilder.buildRealSmsTestMessage(isArabic = false)
         )
 
@@ -149,7 +153,7 @@ class InternationalPhoneAndSmsTest {
             assertFalse("English SMS must contain zero .com: $msg", msg.contains(".com", ignoreCase = true))
             assertFalse("English SMS must contain zero brand keyword (Google): $msg", msg.contains("google", ignoreCase = true))
         }
-        for (msg in enMessages.take(6)) {
+        for (msg in enMessages.take(7)) {
             assertTrue("Expected coordinates in: $msg", msg.contains(expectedCoords))
             assertTrue("Expected Maps phrasing in: $msg", msg.contains("Maps"))
         }

@@ -6,7 +6,7 @@
   <b>العربية</b> • <a href="#english-version">English Below ↓</a> • <a href="README.ar.md">النسخة العربية المستقلة</a>
 </p>
 
-> ### [⬇️ تحميل تطبيق AceCam v1.2.6 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.6/AceCam-v1.2.6-universal.apk)
+> ### [⬇️ تحميل تطبيق AceCam v1.2.7 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)
 > أندرويد 10 – 16 • معزول 100% عن الإنترنت • بدون إعلانات • مجاني ومفتوح المصدر
 
 تطبيق أندرويد خفيف وهادئ صُمّم لأمانك الشخصي وراحة بالك — يصوّر الفيديو بهدوء والشاشة مغلقة، يبعث استغاثة نصية سريعة بموقعك الدقيق **حتى بدون إنترنت**، وينبّهك قبل ما بطاريتك تفصل، **بدون أي اتصال بالإنترنت وبدون استهلاك للبطارية.**
@@ -75,7 +75,7 @@
 
 ## التحميل والتثبيت (في دقيقة واحدة)
 
-1. حمّل ملف **[⬇️ `AceCam-v1.2.6-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.6/AceCam-v1.2.6-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لو أردت ملف التحقق `SHA256`)*.
+1. حمّل ملف **[⬇️ `AceCam-v1.2.7-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لو أردت ملف التحقق `SHA256`)*.
 2. اضغط على الملف لتثبيته على هاتفك.
    > **ملاحظة حول Google Play Protect عند أول تثبيت:** لأن التطبيق يُثبّت مباشرةً من GitHub (خارج متجر Google Play) ويستخدم صلاحية `SEND_SMS` والموقع (`GPS`) للاستغاثة بدون إنترنت، قد يطلب Google Play Protect إجراء فحص روتيني عند التثبيت لأول مرة. التطبيق **لا يملك صلاحية الإنترنت (`INTERNET`) نهائياً** — ولا يمكنه الاتصال بأي خادم — والكود بالكامل مفتوح المصدر هنا للمراجعة والتحقق.
 3. عند أول فتح، اتبع شاشة الإعداد السريع لتفعيل الصلاحيات وإضافة الأيقونات السريعة على شاشتك الرئيسية في دقيقة واحدة.
@@ -99,7 +99,7 @@
   <a href="#acecam--أمانك-الشخصي-في-جيبك-بهدوء-وبخصوصية-تامة">العربية بالأعلى ↑</a> • <b>English</b>
 </p>
 
-> ### [⬇️ Direct Download AceCam v1.2.6 (APK — 4.1 MB)](https://github.com/MJo1995/Acecam/releases/download/v1.2.6/AceCam-v1.2.6-universal.apk)
+> ### [⬇️ Direct Download AceCam v1.2.7 (APK — 4.1 MB)](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)
 > Android 10 – 16 • 100% Isolated from Internet • Zero Ads • Free & Open Source
 
 Lightweight, dark, and completely isolated from the internet — records video quietly with your screen off, sends fast offline text + GPS SOS alerts, and warns you before your battery dies, **with zero internet permission and minimal battery impact.**
@@ -145,7 +145,7 @@ Place two calm, borderless icons directly on your phone's home screen with one t
 
 ## Download & Install
 
-1. Tap the button above or download **[`AceCam-v1.2.6-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.6/AceCam-v1.2.6-universal.apk)** directly *(or visit the [Release page](https://github.com/MJo1995/Acecam/releases/latest) for `SHA256SUMS.txt`)*.
+1. Tap the button above or download **[`AceCam-v1.2.7-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)** directly *(or visit the [Release page](https://github.com/MJo1995/Acecam/releases/latest) for `SHA256SUMS.txt`)*.
 2. Tap to install and complete the 1-minute setup screen.
    > **Note on Google Play Protect (first install):** Because AceCam is sideloaded directly from GitHub (outside Google Play) and requests `SEND_SMS` + `GPS` for offline emergency alerts, Google Play Protect may prompt a routine scan on first install. AceCam has **ZERO `INTERNET` permissions** — it cannot reach any server — and is 100% open source.
 3. **Staying up to date (100% offline):** AceCam automatically prompts you every 30 days to open GitHub and verify you're on the latest version (never shown while recording or during SOS), plus a one-tap **Check GitHub for Updates** button in Settings. You can also click **Watch → Custom → Releases** on GitHub for automatic email alerts.

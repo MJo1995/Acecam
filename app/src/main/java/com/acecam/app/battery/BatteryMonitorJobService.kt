@@ -50,10 +50,17 @@ class BatteryMonitorJobService : JobService() {
                 val existing = scheduler.getPendingJob(JOB_ID)
                 if (existing != null) return
                 val component = ComponentName(context, BatteryMonitorJobService::class.java)
-                val info = JobInfo.Builder(JOB_ID, component)
-                    .setPeriodic(PERIOD_MS)
-                    .setPersisted(false)
-                    .build()
+                val info = runCatching {
+                    JobInfo.Builder(JOB_ID, component)
+                        .setPeriodic(PERIOD_MS)
+                        .setPersisted(true)
+                        .build()
+                }.getOrElse {
+                    JobInfo.Builder(JOB_ID, component)
+                        .setPeriodic(PERIOD_MS)
+                        .setPersisted(false)
+                        .build()
+                }
                 scheduler.schedule(info)
             }
         }

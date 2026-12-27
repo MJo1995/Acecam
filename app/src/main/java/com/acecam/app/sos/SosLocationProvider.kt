@@ -68,8 +68,35 @@ class SosLocationProvider(private val context: Context) {
             .filter { SosLocationEvaluator.isUsableFallback(it) }
 
         if (candidates.isEmpty()) return null
-        return candidates.firstOrNull { SosLocationEvaluator.isImmediatelyUsable(it) }
+        val best = candidates.firstOrNull { SosLocationEvaluator.isImmediatelyUsable(it) }
             ?: candidates.minByOrNull { it.ageMs + (it.accuracyMeters.toLong() * 500L) }
+        if (best != null) {
+            saveCachedLocation(best)
+        }
+        return best
+    }
+
+    /**
+     * Returns the freshest OS last-known fix if accessible, or falls back to the app's private
+     * cached location (captured while foreground/recording/SOS) when Android blocks background GPS.
+     */
+    fun getBestAvailableOrCached(): SosLocationSnapshot? {
+        return getBestLastKnown() ?: readCachedLocation()
+    }
+
+    /**
+     * Lightweight foreground cache refresh so background low-battery / charger SMS always has a
+     * recent real coordinate fallback even if Android restricts background GPS queries.
+     */
+    suspend fun refreshCachedLocationSilently() {
+        if (!hasLocationPermission()) return
+        val lastKnown = getBestLastKnown()
+        if (lastKnown != null && SosLocationEvaluator.isImmediatelyUsable(lastKnown)) {
+            return
+        }
+        if (isLocationEnabled()) {
+            requestSingleFix(timeoutMs = 2_500L)?.let { saveCachedLocation(it) }
+        }
     }
 
     /**
@@ -106,6 +133,9 @@ class SosLocationProvider(private val context: Context) {
             live != null && (cached == null || SosLocationEvaluator.isBetterFollowUp(cached, live)) -> live
             live != null && SosLocationEvaluator.isImmediatelyUsable(live) -> live
             else -> cached
+        }
+        if (best != null) {
+            saveCachedLocation(best)
         }
         val needsFollowUp = best == null || !SosLocationEvaluator.isImmediatelyUsable(best)
         return QuickLocationResult(
@@ -174,6 +204,7 @@ class SosLocationProvider(private val context: Context) {
             }
             val chosen = immediateAccurate ?: bestCandidate
             if (chosen != null && SosLocationEvaluator.isBetterFollowUp(baseline, chosen)) {
+                saveCachedLocation(chosen)
                 chosen
             } else {
                 null
@@ -265,5 +296,52 @@ class SosLocationProvider(private val context: Context) {
             accuracyMeters = if (location.hasAccuracy()) location.accuracy else 100f,
             ageMs = ageMs
         )
+    }
+
+    private fun saveCachedLocation(snapshot: SosLocationSnapshot) {
+        if (!SosLocationEvaluator.isUsableFallback(snapshot)) return
+        val fixWallTimeMs = (System.currentTimeMillis() - snapshot.ageMs).coerceAtLeast(1L)
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(CACHE_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_LAT_BITS, snapshot.latitude.toBits())
+                .putLong(KEY_LON_BITS, snapshot.longitude.toBits())
+                .putFloat(KEY_ACCURACY, snapshot.accuracyMeters)
+                .putLong(KEY_FIX_WALL_MS, fixWallTimeMs)
+                .apply()
+        }
+    }
+
+    private fun readCachedLocation(): SosLocationSnapshot? {
+        return runCatching {
+            val prefs = context.applicationContext
+                .getSharedPreferences(CACHE_PREFS_NAME, Context.MODE_PRIVATE)
+            if (!prefs.contains(KEY_LAT_BITS) || !prefs.contains(KEY_LON_BITS)) return@runCatching null
+            val savedWallMs = prefs.getLong(KEY_FIX_WALL_MS, 0L)
+            if (savedWallMs <= 0L) return@runCatching null
+            val ageMs = (System.currentTimeMillis() - savedWallMs).coerceAtLeast(0L)
+            if (ageMs > MAX_CACHED_AGE_MS) return@runCatching null
+            val lat = Double.fromBits(prefs.getLong(KEY_LAT_BITS, 0L))
+            val lon = Double.fromBits(prefs.getLong(KEY_LON_BITS, 0L))
+            val acc = prefs.getFloat(KEY_ACCURACY, 100f)
+            if (!lat.isFinite() || !lon.isFinite()) return@runCatching null
+            val snapshot = SosLocationSnapshot(
+                latitude = lat,
+                longitude = lon,
+                accuracyMeters = acc,
+                ageMs = ageMs
+            )
+            snapshot.takeIf { SosLocationEvaluator.isUsableFallback(it) }
+        }.getOrNull()
+    }
+
+    companion object {
+        private const val CACHE_PREFS_NAME = "acecam_last_location_cache"
+        private const val KEY_LAT_BITS = "lat_bits"
+        private const val KEY_LON_BITS = "lon_bits"
+        private const val KEY_ACCURACY = "accuracy"
+        private const val KEY_FIX_WALL_MS = "fix_wall_ms"
+        private const val MAX_CACHED_AGE_MS = 24L * 60L * 60L * 1000L // 24h fallback cap
     }
 }

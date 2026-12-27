@@ -479,6 +479,8 @@ class SosDispatchService : Service() {
         includeMapLink: Boolean,
         isArabic: Boolean
     ) {
+        acquireWakeLock(computeWakeLockTimeoutMs(duration))
+
         val intervalMs = duration.intervalMinutes * 60_000L
         val endsAtMs = System.currentTimeMillis() + (duration.minutes * 60_000L)
         var updatesSent = 0
@@ -494,11 +496,12 @@ class SosDispatchService : Service() {
         }
         AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
 
+        val intervalText = formatLiveIntervalText(duration.intervalMinutes, isArabic)
         updateNotificationIfForeground(
             contentText = if (isArabic) {
-                "SOS Live نشط (كل ${duration.intervalMinutes} د) — اضغط إيقاف للإنهاء"
+                "SOS Live نشط ($intervalText) — اضغط إيقاف للإنهاء"
             } else {
-                "SOS Live active (every ${duration.intervalMinutes}m) — tap Stop to end"
+                "SOS Live active ($intervalText) — tap Stop to end"
             },
             showCancel = false,
             showStopAction = true,
@@ -510,7 +513,7 @@ class SosDispatchService : Service() {
             if (!serviceScope.isActive || System.currentTimeMillis() > endsAtMs + 5_000L) break
 
             val fix = locationProvider.fetchAccurateFollowUp(baseline = null, timeoutMs = 15_000L)
-                ?: locationProvider.getBestLastKnown()
+                ?: locationProvider.getBestAvailableOrCached()
             if (fix != null) {
                 updatesSent += 1
                 val liveMessages = buildList {
@@ -644,15 +647,20 @@ class SosDispatchService : Service() {
         return builder.build()
     }
 
-    private fun acquireWakeLock() {
-        if (wakeLock?.isHeld == true) return
+    private fun acquireWakeLock(timeoutMs: Long = DEFAULT_WAKELOCK_MS) {
+        val clampedMs = timeoutMs.coerceIn(DEFAULT_WAKELOCK_MS, MAX_WAKELOCK_MS)
+        val existing = wakeLock
+        if (existing != null && existing.isHeld) {
+            runCatching { existing.acquire(clampedMs) }
+            return
+        }
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "AceCam::SosDispatchWakeLock"
         ).apply {
             setReferenceCounted(false)
-            acquire(MAX_WAKELOCK_MS)
+            acquire(clampedMs)
         }
     }
 
@@ -706,7 +714,26 @@ class SosDispatchService : Service() {
         const val CHANNEL_ID = "acecam_sos_channel"
         private const val NOTIFICATION_ID = 1002
         private const val NOTIFICATION_ID_WA_FALLBACK = 1004
-        private const val MAX_WAKELOCK_MS = 35L * 60L * 1000L // 35 min safety cap
+        internal const val DEFAULT_WAKELOCK_MS = 10L * 60L * 1000L // 10 min for dispatch
+        internal const val MAX_WAKELOCK_MS = (8L * 60L + 30L) * 60L * 1000L // 8h 30m safety cap
+
+        internal fun computeWakeLockTimeoutMs(duration: SosLiveDuration): Long {
+            if (duration == SosLiveDuration.OFF) return DEFAULT_WAKELOCK_MS
+            val neededMs = (duration.minutes + 10L) * 60L * 1000L
+            return neededMs.coerceIn(DEFAULT_WAKELOCK_MS, MAX_WAKELOCK_MS)
+        }
+
+        internal fun formatLiveIntervalText(intervalMinutes: Int, isArabic: Boolean): String {
+            if (intervalMinutes >= 60 && intervalMinutes % 60 == 0) {
+                val hours = intervalMinutes / 60
+                return if (isArabic) {
+                    if (hours == 1) "كل ساعة" else "كل ${hours} ساعات"
+                } else {
+                    "every ${hours}h"
+                }
+            }
+            return if (isArabic) "كل $intervalMinutes د" else "every ${intervalMinutes}m"
+        }
 
         const val ACTION_START_COUNTDOWN = "com.acecam.app.sos.START_COUNTDOWN"
         const val ACTION_CANCEL_COUNTDOWN = "com.acecam.app.sos.CANCEL_COUNTDOWN"

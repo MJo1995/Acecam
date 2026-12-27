@@ -17,7 +17,6 @@ import androidx.lifecycle.viewModelScope
 import com.acecam.app.AceCamApp
 import com.acecam.app.BuildConfig
 import com.acecam.app.battery.BatteryAlertMonitor
-import com.acecam.app.battery.BatteryMonitorJobService
 import com.acecam.app.camera.AutoSplitInterval
 import com.acecam.app.camera.BitrateTier
 import com.acecam.app.camera.CameraCapabilitiesHelper
@@ -422,17 +421,46 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setBatteryAlertEnabled(enabled: Boolean) {
         viewModelScope.launch {
+            val wasEnabled = sosConfig.value.batteryAlertEnabled
             settings.setBatteryAlertEnabled(enabled)
             if (enabled) {
-                BatteryMonitorJobService.schedule(app)
+                if (!wasEnabled) {
+                    BatteryAlertMonitor.resetCycleState(app)
+                }
+                BatteryAlertMonitor.startMonitoring(app)
+                withContext(Dispatchers.IO) {
+                    runCatching { BatteryAlertMonitor.checkAndAlert(app) }
+                }
             } else {
-                BatteryMonitorJobService.cancel(app)
+                BatteryAlertMonitor.stopMonitoring(app)
             }
         }
     }
 
     fun setBatteryAlertThreshold(percent: Int) {
-        viewModelScope.launch { settings.setBatteryAlertThreshold(percent) }
+        viewModelScope.launch {
+            val changed = sosConfig.value.batteryAlertThresholdPercent != percent
+            settings.setBatteryAlertThreshold(percent)
+            if (changed) {
+                BatteryAlertMonitor.resetCycleState(app)
+            }
+            if (settings.isBatteryAlertEnabledSync()) {
+                BatteryAlertMonitor.startMonitoring(app)
+                withContext(Dispatchers.IO) {
+                    runCatching { BatteryAlertMonitor.checkAndAlert(app) }
+                }
+            }
+        }
+    }
+
+    fun syncBatteryAlertOnResume() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { locationProvider.refreshCachedLocationSilently() }
+            if (settings.isBatteryAlertEnabledSync()) {
+                BatteryAlertMonitor.ensureLiveReceiverRegistered(app)
+                runCatching { BatteryAlertMonitor.checkAndAlert(app) }
+            }
+        }
     }
 
     fun setBatteryAlertSendSms(enabled: Boolean) {

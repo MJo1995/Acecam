@@ -2,7 +2,6 @@ package com.acecam.app
 
 import android.app.Application
 import com.acecam.app.battery.BatteryAlertMonitor
-import com.acecam.app.battery.BatteryMonitorJobService
 import com.acecam.app.data.SettingsRepository
 import com.acecam.app.service.RecordingService
 import com.acecam.app.service.RecordingStateHolder
@@ -14,8 +13,14 @@ import com.acecam.app.storage.PrivateStorageManager
 import com.acecam.app.widget.AceCamSosWidgetProvider
 import com.acecam.app.widget.AceCamTileService
 import com.acecam.app.widget.AceCamWidgetProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class AceCamApp : Application() {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     lateinit var settingsRepository: SettingsRepository
         private set
@@ -33,9 +38,12 @@ class AceCamApp : Application() {
         SosDispatchService.ensureNotificationChannel(this)
         BatteryAlertMonitor.ensureNotificationChannel(this)
         if (settingsRepository.isBatteryAlertEnabledSync()) {
-            BatteryMonitorJobService.schedule(this)
+            BatteryAlertMonitor.startMonitoring(this)
+            appScope.launch {
+                runCatching { BatteryAlertMonitor.checkAndAlert(this@AceCamApp) }
+            }
         } else {
-            BatteryMonitorJobService.cancel(this)
+            BatteryAlertMonitor.stopMonitoring(this)
         }
 
         // Self-heal widgets & QS tile whenever process starts fresh (e.g. after ColorOS SIGKILL)

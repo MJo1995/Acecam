@@ -109,6 +109,16 @@ class SettingsRepository(private val context: Context) {
 
     fun isBatteryAlertEnabledSync(): Boolean = syncPrefs.getBoolean("battery_alert_enabled", true)
 
+    fun getBatteryAlertThresholdSync(): Int =
+        syncPrefs.getInt("battery_alert_threshold", 15).coerceIn(5, 50)
+
+    fun syncBatteryAlertMirror(enabled: Boolean, thresholdPercent: Int) {
+        syncPrefs.edit()
+            .putBoolean("battery_alert_enabled", enabled)
+            .putInt("battery_alert_threshold", thresholdPercent.coerceIn(5, 50))
+            .apply()
+    }
+
     fun getAppLanguageCodeSync(): String? = syncPrefs.getString("app_language", null)
 
     fun resolveAppLanguageSync(): com.acecam.app.ui.i18n.AppLanguage =
@@ -205,7 +215,9 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setBatteryAlertThreshold(percent: Int) {
-        context.dataStore.edit { it[KEY_BATTERY_ALERT_THRESHOLD] = percent.coerceIn(5, 50) }
+        val clamped = percent.coerceIn(5, 50)
+        syncPrefs.edit().putInt("battery_alert_threshold", clamped).apply()
+        context.dataStore.edit { it[KEY_BATTERY_ALERT_THRESHOLD] = clamped }
     }
 
     suspend fun setBatteryAlertSendSms(enabled: Boolean) {

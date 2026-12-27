@@ -205,6 +205,8 @@ interface AceStrings {
     val sosLiveOptionOff: String
     val sosLiveOption15: String
     val sosLiveOption30: String
+    val sosLiveOption60: String
+    val sosLiveOption480: String
     val sosWidgetLabel: String
     val sosWidgetSubtitle: String
     val sosWidgetAddButton: String
@@ -492,6 +494,8 @@ object EnglishStrings : AceStrings {
     override val sosLiveOptionOff = "Off"
     override val sosLiveOption15 = "15m / 3m"
     override val sosLiveOption30 = "30m / 5m"
+    override val sosLiveOption60 = "1h / 10m"
+    override val sosLiveOption480 = "8h / 1h"
     override val sosWidgetLabel = "SOS 1×1 Widget (3-Tap Guard)"
     override val sosWidgetSubtitle = "Separate home icon: 3 rapid taps + vibration triggers fast text + GPS SOS (and optional local-only recording)."
     override val sosWidgetAddButton = "Add SOS 1×1 Widget"
@@ -503,10 +507,10 @@ object EnglishStrings : AceStrings {
 
     override val batteryAlertSectionTitle = "Low Battery Alert"
     override val batteryAlertToggleLabel = "Local Phone Alert & Vibration"
-    override val batteryAlertToggleSubtitle = "Alerts you with a notification and a distinct 3-long-pulse vibration once per charge cycle."
+    override val batteryAlertToggleSubtitle = "Alerts you immediately with a notification and 3 long pulses, repeating gently every 5 min (up to 4 times) until plugged in."
     override val batteryAlertThresholdLabel = "Alert Threshold"
     override val batteryAlertSmsLabel = "Also Send Low-Battery SMS + GPS"
-    override val batteryAlertSmsSubtitle = "Sends one automatic SMS with your last location to your emergency number."
+    override val batteryAlertSmsSubtitle = "Sends automatic low-battery SMS with your location every 5 min (max 4), plus one reassuring SMS with location once plugged in."
     override val batteryAlertTestButton = "Test Battery Vibration & Notice"
     override val noticeBatteryTestDone = "Battery alert vibration & notification triggered"
 
@@ -765,6 +769,8 @@ object ArabicStrings : AceStrings {
     override val sosLiveOptionOff = "إيقاف"
     override val sosLiveOption15 = "15د / كل 3د"
     override val sosLiveOption30 = "30د / كل 5د"
+    override val sosLiveOption60 = "1س / كل 10د"
+    override val sosLiveOption480 = "8س / كل ساعة"
     override val sosWidgetLabel = "ويدجت الاستغاثة 1×1 (حماية 3 ضغطات)"
     override val sosWidgetSubtitle = "أيقونة مستقلة: 3 ضغطات سريعة + اهتزاز ترسل نص الاستغاثة وموقعك فوراً (مع خيار بدء التسجيل محلياً)."
     override val sosWidgetAddButton = "إضافة ويدجت الاستغاثة 1×1"
@@ -776,10 +782,10 @@ object ArabicStrings : AceStrings {
 
     override val batteryAlertSectionTitle = "تنبيه انخفاض البطارية"
     override val batteryAlertToggleLabel = "تنبيه محلي على الهاتف مع اهتزاز مميز"
-    override val batteryAlertToggleSubtitle = "ينبهك بإشعار و3 هزات طويلة مميزة (مختلفة عن الاستغاثة) مرة واحدة في كل دورة شحن."
+    override val batteryAlertToggleSubtitle = "ينبهك فوراً بإشعار و3 هزات طويلة، ويتكرر بهدوء كل 5 دقائق (بحد أقصى 4 مرات) حتى توصيل الشاحن."
     override val batteryAlertThresholdLabel = "نسبة التنبيه"
-    override val batteryAlertSmsLabel = "إرسال SMS تلقائي بآخر موقع أيضاً"
-    override val batteryAlertSmsSubtitle = "يرسل رسالة نصية واحدة بآخر موقع لرقم الطوارئ قبل نفاد البطارية."
+    override val batteryAlertSmsLabel = "إرسال SMS تلقائي بالموقع أيضاً"
+    override val batteryAlertSmsSubtitle = "يرسل SMS بالموقع كل 5 دقائق (بحد أقصى 4 رسائل) عند انخفاض البطارية، ورسالة طمأنة بالموقع عند توصيل الشاحن."
     override val batteryAlertTestButton = "تجربة اهتزاز وإشعار البطارية"
     override val noticeBatteryTestDone = "تمت تجربة إشعار واهتزاز انخفاض البطارية"
 

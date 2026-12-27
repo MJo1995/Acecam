@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.2.6"
+      APP_VERSION: "1.2.7"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,33 +73,27 @@ jobs:
           cat <<'EOF' > release-notes.md
           <div dir="rtl">
 
-          ### AceCam v1.2.6 — أمانك الشخصي في جيبك، بهدوء وبخصوصية تامة
+          ### AceCam v1.2.7 — أمانك الشخصي في جيبك، بهدوء وبخصوصية تامة
 
-          تطبيق أندرويد خفيف ومعزول **100% عن الإنترنت** (صفر صلاحية إنترنت، بدون إعلانات، مفتوح المصدر):
+          **الجديد في v1.2.7:**
+          - **إصلاح اهتزاز ويدجت الطوارئ الخارجي (`1×1`) وتنبيه البطارية في الخلفية:** يعمل الاهتزاز بوضوح الآن على أندرويد 10–16 حتى من الشاشة الرئيسية وفي الخلفية.
+          - **تنبيه انخفاض البطارية الفوري + الموقع + رسالة الشاحن:** استجابة فورية عند بلوغ النسبة المحددة، وتكرار هادئ كل **5 دقائق** (بحد أقصى 4 رسائل) مع إحداثيات الموقع (بما في ذلك كاش محلي احتياطي عند تقييد الـ GPS في الخلفية)، وإرسال **رسالة طمأنة واحدة بالموقع** بعد توصيل الشاحن.
+          - **خيارات مدة أبعد لـ `SOS Live`:** إضافة خيار **ساعة (تحديث كل 10 دقائق)** وخيار **8 ساعات (تحديث كل ساعة)** مع إدارة ذكية لبقاء الخدمة نشطة طوال المدة.
 
-          - **تصوير فيديو هادئ والشاشة مغلقة:** بدون شاشة معاينة لتوفير البطارية وحرارة الهاتف، مع دعم الكاميرا الأمامية والخلفية حتى `4K` والفلاش، والتقسيم التلقائي للمقاطع، وخزنة خاصة داخل التطبيق.
-          - **أيقونتان سريعتان مستقلتان على الشاشة الرئيسية (`1×1`):** أيقونة للتصوير السريع بضغطة واحدة، وأيقونة مستقلة للاستغاثة بـ **3 ضغطات سريعة + اهتزاز + عدّ تنازلي اختياري 5 ثوانٍ** مع خيار بدء التسجيل محلياً داخل خزنتك الخاصة.
-          - **نظام استغاثة فوري أوفلاين (SMS + واتساب اختياري + GPS دقيق):** رسالتا SMS قصيرتان ومضمونتا الوصول (`SMS #1` نص الاستغاثة حتى 70 حرفاً مع معاينة فورية، و`SMS #2` إحداثيات موقعك لنسخها مباشرةً في الخرائط)، بالإضافة إلى `SOS Live` ومُختار دولي لأكواد الدول واختبار إرسال SMS حقيقي، مع خيار واتساب برابط خرائط مباشر.
-          - **تنبيه انخفاض البطارية الذكي:** إشعار + 3 هزات طويلة مميزة على هاتفك عند `15%` (أو `10%` / `20%`) مع خيار إرسال SMS تلقائي بآخر موقع.
-          - **واجهة كاملة بالعربية والإنجليزية** + تذكير أوفلاين كل 30 يوماً للتحقق من التحديثات على GitHub.
-
-          حمّل ملف **`AceCam-v1.2.6-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [الشرح الكامل في الصفحة الرئيسية](https://github.com/MJo1995/Acecam#readme).
+          حمّل ملف **`AceCam-v1.2.7-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [الشرح الكامل في الصفحة الرئيسية](https://github.com/MJo1995/Acecam#readme).
 
           </div>
 
           ---
 
-          ### AceCam v1.2.6 — Calm, 100% Offline Personal Safety
+          ### AceCam v1.2.7 — Calm, 100% Offline Personal Safety
 
-          Lightweight, privacy-first Android safety companion — **100% isolated from the internet** (zero `INTERNET` permission, zero ads, open source):
+          **What's New in v1.2.7:**
+          - **Fixed External SOS Widget (`1×1`) & Background Vibration:** Uses attentional `USAGE_ALARM` vibration attributes and crisp amplitude control so widget taps and background low-battery alerts reliably vibrate on Android 10–16.
+          - **Real-Time Low-Battery Alert, Location Cache & Safe-Charging SMS:** Reacts immediately when battery hits your chosen threshold, sends gentle 5-minute reminders (max 4 per cycle) with live or cached GPS coordinates, and sends a single reassuring SMS with location once plugged in.
+          - **Extended `SOS Live` Durations:** Added **1 hour (every 10 min)** and **8 hours (every 1 hour)** options with session-sized WakeLock management.
 
-          - **Quiet Screen-Off Video Recording:** Preview-free background recording for minimal battery and heat, front/back camera up to `4K`, live flash toggle, auto-split protection, and a private in-app vault.
-          - **Two Independent 1×1 Home Screen Widgets:** One-tap Quick Record widget + separate 3-tap-protected SOS widget with an optional 5-second Cancel countdown and optional local-only auto-recording.
-          - **Fast Offline SOS & Accurate GPS:** Carrier-safe 2-message offline SMS (`SMS #1` your alert up to 70 chars with live preview, `SMS #2` exact GPS coordinates for Maps), `SOS Live` updates, offline international country code picker, real SMS delivery test, and optional WhatsApp SOS with a clickable Google Maps link.
-          - **Smart Low-Battery Alert:** Distinct 3-long-pulse vibration + notification at `15%` (`10% / 15% / 20%`), plus an optional last-location SMS.
-          - **Full Arabic (RTL) & English (LTR) UI** + offline 30-day GitHub update reminder.
-
-          Download **`AceCam-v1.2.6-universal.apk`** under **Assets** below or read the [full guide](https://github.com/MJo1995/Acecam#english-version).
+          Download **`AceCam-v1.2.7-universal.apk`** under **Assets** below or read the [full guide](https://github.com/MJo1995/Acecam#english-version).
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then

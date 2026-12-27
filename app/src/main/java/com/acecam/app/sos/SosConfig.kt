@@ -11,7 +11,9 @@ enum class WhatsAppVariant(val packageName: String, val label: String) {
 enum class SosLiveDuration(val minutes: Int, val intervalMinutes: Int) {
     OFF(0, 0),
     MIN_15(15, 3),
-    MIN_30(30, 5)
+    MIN_30(30, 5),
+    HOUR_1(60, 10),
+    HOURS_8(480, 60)
 }
 
 data class SosConfig(
@@ -236,6 +238,30 @@ object SosMessageBuilder {
             "بطاريتي $batteryPercent% - موقعي على الخريطة:\n$coords"
         } else {
             "Low battery $batteryPercent% - location on Maps:\n$coords"
+        }
+    }
+
+    /**
+     * Reassuring single-part, URL-free SMS sent once when the charger is connected (or battery
+     * recovers) after a low-battery alert was previously sent.
+     */
+    fun buildSmsBatterySafeMessage(
+        batteryPercent: Int,
+        location: SosLocationSnapshot?,
+        isArabic: Boolean
+    ): String {
+        if (location == null) {
+            return if (isArabic) {
+                "تم توصيل الشاحن — البطارية الآن $batteryPercent%."
+            } else {
+                "Charger plugged in - battery is now $batteryPercent%."
+            }
+        }
+        val coords = formatCoordinates(location.latitude, location.longitude)
+        return if (isArabic) {
+            "تم توصيل الشاحن ($batteryPercent%) - موقعي على الخريطة:\n$coords"
+        } else {
+            "Charger plugged in ($batteryPercent%) - Maps:\n$coords"
         }
     }
 

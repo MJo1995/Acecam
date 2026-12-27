@@ -431,6 +431,20 @@ internal fun SosSettingsSubPage(
                         actions.onSelectSosLiveDuration(chosen)
                     }
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OptionRow(
+                    options = listOf(
+                        Triple(s.sosLiveOption60, sosConfig.sosLiveDuration == SosLiveDuration.HOUR_1, true),
+                        Triple(s.sosLiveOption480, sosConfig.sosLiveDuration == SosLiveDuration.HOURS_8, true)
+                    ),
+                    onSelectIndex = {
+                        val chosen = listOf(
+                            SosLiveDuration.HOUR_1,
+                            SosLiveDuration.HOURS_8
+                        )[it]
+                        actions.onSelectSosLiveDuration(chosen)
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))

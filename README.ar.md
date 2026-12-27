@@ -6,7 +6,7 @@
   <b>العربية</b> • <a href="README.md#english-version">English</a>
 </p>
 
-> ### [⬇️ تحميل تطبيق AceCam v1.2.6 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.6/AceCam-v1.2.6-universal.apk)
+> ### [⬇️ تحميل تطبيق AceCam v1.2.7 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)
 > أندرويد 10 – 16 • معزول 100% عن الإنترنت • بدون إعلانات • مجاني ومفتوح المصدر
 
 تطبيق أندرويد خفيف وهادئ صُمّم لأمانك الشخصي وراحة بالك — يصوّر الفيديو بهدوء والشاشة مغلقة، يبعث استغاثة نصية سريعة بموقعك الدقيق **حتى بدون إنترنت**، وينبّهك قبل ما بطاريتك تفصل، **بدون أي اتصال بالإنترنت وبدون استهلاك للبطارية.**
@@ -38,7 +38,7 @@
 
 ## التحميل والتثبيت
 
-1. حمّل ملف **[⬇️ `AceCam-v1.2.6-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.6/AceCam-v1.2.6-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لملف التحقق `SHA256`)*.
+1. حمّل ملف **[⬇️ `AceCam-v1.2.7-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.7/AceCam-v1.2.7-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لملف التحقق `SHA256`)*.
 2. اضغط على الملف لتثبيته، واتبع شاشة الإعداد البسيطة في دقيقة واحدة.
    > **ملاحظة حول Google Play Protect عند أول تثبيت:** لأن التثبيت مباشر من GitHub (خارج متجر Google Play) والتطبيق يستخدم `SEND_SMS` و`GPS` للاستغاثة بدون إنترنت، قد يطلب Play Protect فحصاً روتينياً عند أول تثبيت. التطبيق **بدون صلاحية إنترنت نهائياً** وكوده مفتوح بالكامل على GitHub.
 3. **متابعة التحديثات الجديدة:** يظهر لك تنبيه تلقائي كل 30 يوماً لفتح GitHub والتحقق من التحديثات (مع زر «التحقق من وجود تحديثات» في الإعدادات)، ويمكنك أيضاً الضغط على **Watch ← Custom ← Releases** على صفحة المشروع في GitHub ليصلك إيميل تلقائي مع كل إصدار جديد.

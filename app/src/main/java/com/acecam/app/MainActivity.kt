@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshSystemStatus()
+        viewModel.syncBatteryAlertOnResume()
     }
 
     private fun currentStrings() = stringsFor(viewModel.language.value)

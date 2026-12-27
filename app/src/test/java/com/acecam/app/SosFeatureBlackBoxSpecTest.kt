@@ -1,8 +1,10 @@
 package com.acecam.app
 
+import com.acecam.app.battery.BatteryAlertDecision
 import com.acecam.app.battery.BatteryAlertGuard
 import com.acecam.app.battery.BatteryAlertState
 import com.acecam.app.sos.SosConfig
+import com.acecam.app.sos.SosDispatchService
 import com.acecam.app.sos.SosLiveDuration
 import com.acecam.app.sos.SosLocationEvaluator
 import com.acecam.app.sos.SosLocationSnapshot
@@ -319,6 +321,144 @@ class SosFeatureBlackBoxSpecTest {
         assertFalse(over)
     }
 
+    @Test
+    fun batteryAlertGuard_triggersAtTwentyAndNineteenPercentAndAdaptsInterval() {
+        // Fresh state at 20% threshold -> triggers at 19% when discharging
+        val (alertedState, triggeredAt19) = BatteryAlertGuard.evaluate(
+            percent = 19,
+            isCharging = false,
+            thresholdPercent = 20,
+            state = BatteryAlertState(alertedInCurrentCycle = false)
+        )
+        assertTrue(triggeredAt19)
+        assertTrue(alertedState.alertedInCurrentCycle)
+
+        // Adaptive cadence tightens as battery nears threshold (20%)
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_IMMINENT_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(25, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = false)
+        )
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_IMMINENT_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(21, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = false)
+        )
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_APPROACHING_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(35, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = false)
+        )
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_FAR_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(60, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = false)
+        )
+        // Relaxes to 15m while charging or after already alerted in current cycle
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_FAR_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(19, isCharging = true, thresholdPercent = 20, alertedInCurrentCycle = false)
+        )
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_FAR_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(19, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = true)
+        )
+    }
+
+    @Test
+    fun batteryAlertGuard_repeatsEveryFiveMinutesUpToCapAndNotifiesOnceOnChargerOrRecovery() {
+        var state = BatteryAlertState()
+        val t0 = 1_000_000L
+        val fiveMin = BatteryAlertGuard.REPEAT_INTERVAL_MS
+
+        // Normal charging at 50% without prior alert -> NONE
+        val (sNorm, dNorm) = BatteryAlertGuard.evaluateCycle(50, isCharging = true, thresholdPercent = 20, nowElapsedMs = t0, state = state)
+        assertEquals(BatteryAlertDecision.NONE, dNorm)
+        state = sNorm
+
+        // Alert #1 at 20% discharging -> immediate SEND_LOW_BATTERY_ALERT
+        val (s1, d1) = BatteryAlertGuard.evaluateCycle(20, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0, state = state)
+        assertEquals(BatteryAlertDecision.SEND_LOW_BATTERY_ALERT, d1)
+        assertEquals(1, s1.alertCountInCycle)
+        // Next alarm should schedule in 5 minutes while under cap
+        assertEquals(
+            fiveMin,
+            BatteryAlertGuard.nextCheckIntervalMs(19, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = true, alertCountInCycle = 1)
+        )
+        state = s1
+
+        // 2 minutes later -> suppressed (not annoying!)
+        val (sEarly, dEarly) = BatteryAlertGuard.evaluateCycle(19, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + 120_000L, state = state)
+        assertEquals(BatteryAlertDecision.NONE, dEarly)
+        state = sEarly
+
+        // Alert #2 (+5m), #3 (+10m), #4 (+15m)
+        val (s2, d2) = BatteryAlertGuard.evaluateCycle(18, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin, state = state)
+        assertEquals(BatteryAlertDecision.SEND_LOW_BATTERY_ALERT, d2)
+        assertEquals(2, s2.alertCountInCycle)
+
+        val (s3, d3) = BatteryAlertGuard.evaluateCycle(17, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 2, state = s2)
+        assertEquals(BatteryAlertDecision.SEND_LOW_BATTERY_ALERT, d3)
+        assertEquals(3, s3.alertCountInCycle)
+
+        val (s4, d4) = BatteryAlertGuard.evaluateCycle(16, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 3, state = s3)
+        assertEquals(BatteryAlertDecision.SEND_LOW_BATTERY_ALERT, d4)
+        assertEquals(4, s4.alertCountInCycle)
+
+        // Alert #5 (+20m) -> capped at MAX_ALERTS_PER_CYCLE (4), no runaway SMS spam!
+        val (sCap, dCap) = BatteryAlertGuard.evaluateCycle(15, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 4, state = s4)
+        assertEquals(BatteryAlertDecision.NONE, dCap)
+        assertEquals(
+            BatteryAlertGuard.INTERVAL_FAR_MS,
+            BatteryAlertGuard.nextCheckIntervalMs(15, isCharging = false, thresholdPercent = 20, alertedInCurrentCycle = true, alertCountInCycle = 4)
+        )
+
+        // Charger plugged in -> sends ONE reassuring SEND_CHARGER_CONNECTED_ALERT
+        val (sPlug, dPlug) = BatteryAlertGuard.evaluateCycle(16, isCharging = true, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 5, state = sCap)
+        assertEquals(BatteryAlertDecision.SEND_CHARGER_CONNECTED_ALERT, dPlug)
+        assertTrue(sPlug.chargerNotifiedInCurrentCycle)
+
+        // Subsequent checks while charging -> NONE (no duplicate charger SMS)
+        val (sPlug2, dPlug2) = BatteryAlertGuard.evaluateCycle(22, isCharging = true, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 6, state = sPlug)
+        assertEquals(BatteryAlertDecision.NONE, dPlug2)
+
+        // Charged past threshold + 10% (30%) -> fully re-armed for next cycle
+        val (sRearm, dRearm) = BatteryAlertGuard.evaluateCycle(30, isCharging = true, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 7, state = sPlug2)
+        assertEquals(BatteryAlertDecision.NONE, dRearm)
+        assertFalse(sRearm.alertedInCurrentCycle)
+        assertFalse(sRearm.chargerNotifiedInCurrentCycle)
+        assertEquals(0, sRearm.alertCountInCycle)
+
+        // Fallback recovery (+2% rise even if OEM missed isCharging flag) -> notifies ONCE
+        val (sLowAgain, dLowAgain) = BatteryAlertGuard.evaluateCycle(19, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 8, state = sRearm)
+        assertEquals(BatteryAlertDecision.SEND_LOW_BATTERY_ALERT, dLowAgain)
+        val (sRose, dRose) = BatteryAlertGuard.evaluateCycle(21, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0 + fiveMin * 9, state = sLowAgain)
+        assertEquals(BatteryAlertDecision.SEND_CHARGER_CONNECTED_ALERT, dRose)
+        assertTrue(sRose.chargerNotifiedInCurrentCycle)
+
+        // Jump straight from alerted 19% -> 35% (>= rearmLevel) -> notifies ONCE and resets cleanly
+        val (sLow3, _) = BatteryAlertGuard.evaluateCycle(19, isCharging = false, thresholdPercent = 20, nowElapsedMs = t0, state = BatteryAlertState())
+        val (sJump, dJump) = BatteryAlertGuard.evaluateCycle(35, isCharging = true, thresholdPercent = 20, nowElapsedMs = t0 + 60_000L, state = sLow3)
+        assertEquals(BatteryAlertDecision.SEND_CHARGER_CONNECTED_ALERT, dJump)
+        assertFalse(sJump.alertedInCurrentCycle)
+    }
+
+    @Test
+    fun sosLiveDuration_supportsExtendedOneHourAndEightHourOptionsWithSafeWakeLock() {
+        assertEquals(SosLiveDuration.MIN_15, SosConfig().sosLiveDuration)
+        assertEquals(60, SosLiveDuration.HOUR_1.minutes)
+        assertEquals(10, SosLiveDuration.HOUR_1.intervalMinutes)
+        assertEquals(480, SosLiveDuration.HOURS_8.minutes)
+        assertEquals(60, SosLiveDuration.HOURS_8.intervalMinutes)
+
+        assertEquals(70L * 60_000L, SosDispatchService.computeWakeLockTimeoutMs(SosLiveDuration.HOUR_1))
+        assertEquals(490L * 60_000L, SosDispatchService.computeWakeLockTimeoutMs(SosLiveDuration.HOURS_8))
+        assertTrue(
+            SosDispatchService.computeWakeLockTimeoutMs(SosLiveDuration.HOURS_8) <= SosDispatchService.MAX_WAKELOCK_MS
+        )
+
+        assertEquals("كل ساعة", SosDispatchService.formatLiveIntervalText(60, isArabic = true))
+        assertEquals("every 1h", SosDispatchService.formatLiveIntervalText(60, isArabic = false))
+        assertEquals("كل 10 د", SosDispatchService.formatLiveIntervalText(10, isArabic = true))
+        assertEquals("every 10m", SosDispatchService.formatLiveIntervalText(10, isArabic = false))
+    }
+
     // =========================================================================
     // 6. Distinct Vibration Patterns (SOS vs Low Battery)
     // =========================================================================
@@ -353,6 +493,22 @@ class SosFeatureBlackBoxSpecTest {
         assertTrue(
             "Battery low vibration should be noticeably longer than quick SOS taps",
             batteryLow.sum() > sosTrigger.sum()
+        )
+        assertTrue(SosVibrationPatterns.isSingleImmediatePulse(tap1))
+        assertTrue(SosVibrationPatterns.isSingleImmediatePulse(tap2))
+        assertFalse(SosVibrationPatterns.isSingleImmediatePulse(sosTrigger))
+        assertFalse(SosVibrationPatterns.isSingleImmediatePulse(batteryLow))
+
+        assertTrue(
+            intArrayOf(0, SosVibrationPatterns.MAX_AMPLITUDE, 0, SosVibrationPatterns.MAX_AMPLITUDE)
+                .contentEquals(SosVibrationPatterns.buildWaveformAmplitudes(sosTrigger))
+        )
+        assertTrue(
+            intArrayOf(
+                0, SosVibrationPatterns.MAX_AMPLITUDE,
+                0, SosVibrationPatterns.MAX_AMPLITUDE,
+                0, SosVibrationPatterns.MAX_AMPLITUDE
+            ).contentEquals(SosVibrationPatterns.buildWaveformAmplitudes(batteryLow))
         )
     }
 
@@ -438,6 +594,18 @@ class SosFeatureBlackBoxSpecTest {
         }
         assertEquals("false", batteryJobService.androidAttr("exported"))
         assertEquals("android.permission.BIND_JOB_SERVICE", batteryJobService.androidAttr("permission"))
+
+        // BatteryAlertReceiver non-exported and subscribed to low-battery / boot broadcasts
+        val batteryReceiver = doc.elementsByTag("receiver").single {
+            it.androidAttr("name").orEmpty().endsWith(".BatteryAlertReceiver")
+        }
+        assertEquals("false", batteryReceiver.androidAttr("exported"))
+        val batteryActions = batteryReceiver.elementsByTag("action")
+            .mapNotNull { it.androidAttr("name") }
+            .toSet()
+        assertTrue(batteryActions.contains("android.intent.action.BATTERY_LOW"))
+        assertTrue(batteryActions.contains("android.intent.action.BOOT_COMPLETED"))
+        assertTrue(batteryActions.contains("android.intent.action.MY_PACKAGE_REPLACED"))
 
         // SosCountdownActivity & SosTrampolineActivity must never enter Recents or be exported
         for (suffix in listOf(".SosCountdownActivity", ".SosTrampolineActivity")) {
