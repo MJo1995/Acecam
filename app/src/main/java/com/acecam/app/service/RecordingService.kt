@@ -28,6 +28,8 @@ import com.acecam.app.camera.CameraLens
 import com.acecam.app.camera.HeadlessCameraRecorder
 import com.acecam.app.data.SettingsRepository
 import com.acecam.app.storage.PrivateStorageManager
+import com.acecam.app.ui.i18n.AppLanguage
+import com.acecam.app.util.runCatchingCancellable
 import com.acecam.app.widget.AceCamTileService
 import com.acecam.app.widget.AceCamWidgetProvider
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +71,12 @@ class RecordingService : Service() {
         settingsRepository = AceCamApp.settingsRepository(applicationContext)
         capabilitiesHelper = CameraCapabilitiesHelper(applicationContext)
         isArabicCurrent = settingsRepository.isArabicSync()
+        serviceScope.launch {
+            settingsRepository.appLanguageCodeFlow.collect { code ->
+                val lang = AppLanguage.fromCode(code) ?: AppLanguage.defaultForLocale()
+                isArabicCurrent = (lang == AppLanguage.ARABIC)
+            }
+        }
         ensureNotificationChannel()
     }
 
@@ -77,26 +85,10 @@ class RecordingService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         val state = RecordingStateHolder.state.value
         debugLog("Task removed from recents while recording=${state.isRecording}, starting=${state.isStarting}")
+        // Recording policy: swiping AceCam from Recents keeps active recording running
+        // (backed by stopWithTask="false", excludeFromRecents, and AutoSplitInterval).
         if (state.isRecording || state.isStarting || recorder != null) {
-            isArabicCurrent = settingsRepository.isArabicSync()
-            // Reset widget & tile synchronously FIRST so they never stay stuck even if OS SIGKILLs next
-            startupWatchdogJob?.cancel()
-            startupWatchdogJob = null
-            tickerJob?.cancel()
-            tickerJob = null
-            isServiceAlive = false
-            RecordingStateHolder.resetIdle(
-                if (isArabicCurrent) "تم حفظ التسجيل" else "Recording saved"
-            )
             refreshExternalSurfaces()
-
-            // Finalize MP4 moov atom synchronously before the OS terminates the swiped task
-            val activeRecorder = recorder
-            recorder = null
-            runCatching { activeRecorder?.stopAndRelease() }
-            releaseWakeLock()
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-            stopSelf()
         }
         super.onTaskRemoved(rootIntent)
     }
@@ -308,8 +300,9 @@ class RecordingService : Service() {
         tickerJob = serviceScope.launch {
             var seconds = 0L
             while (isActive) {
-                isArabicCurrent = settingsRepository.isArabicSync()
-                val fileSize = recorder?.currentOutputFile?.length() ?: 0L
+                val fileSize = withContext(Dispatchers.IO) {
+                    recorder?.currentOutputFile?.length() ?: 0L
+                }
                 val state = RecordingStateHolder.state.value
                 RecordingStateHolder.update {
                     it.copy(
@@ -333,8 +326,11 @@ class RecordingService : Service() {
                     )
                 )
 
-                // Check free storage every 5 seconds to finalize cleanly before disk fills up
-                if (seconds > 0L && seconds % 5L == 0L && !storageManager.hasEnoughStorage()) {
+                // Check free storage every 5 seconds off Main Thread to finalize cleanly before disk fills up
+                val lowStorage = seconds > 0L && seconds % 5L == 0L && withContext(Dispatchers.IO) {
+                    !storageManager.hasEnoughStorage()
+                }
+                if (lowStorage) {
                     stopRecordingCleanly(
                         if (isArabicCurrent) "تم الإيقاف تلقائياً: انخفاض مساحة التخزين."
                         else "Stopped automatically: low storage space."
@@ -345,7 +341,7 @@ class RecordingService : Service() {
                 // Lightweight non-blocking low-battery alert check every 60 seconds during recording
                 if (seconds > 0L && seconds % 60L == 0L) {
                     serviceScope.launch(Dispatchers.IO) {
-                        runCatching {
+                        runCatchingCancellable {
                             BatteryAlertMonitor.checkAndAlert(applicationContext)
                         }
                     }

@@ -89,7 +89,7 @@ fun LibraryScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = AceColors.TextPrimary
                 )
-                val totalBytes = recordings.sumOf { it.sizeBytes }
+                val totalBytes = remember(recordings) { recordings.sumOf { it.sizeBytes } }
                 Text(
                     text = if (recordings.isEmpty()) {
                         s.privateVaultSubtitle
@@ -262,8 +262,11 @@ private fun RecordingCard(
                 }
 
                 if (item.durationMs > 0L) {
+                    val formattedDuration = remember(item.durationMs) {
+                        PrivateStorageManager.formatDurationMs(item.durationMs)
+                    }
                     Text(
-                        text = PrivateStorageManager.formatDurationMs(item.durationMs),
+                        text = formattedDuration,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
                         color = Color.White,
@@ -280,8 +283,11 @@ private fun RecordingCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                val formattedDate = remember(item.lastModifiedMs) {
+                    formatTimestamp(item.lastModifiedMs)
+                }
                 Text(
-                    text = formatTimestamp(item.lastModifiedMs),
+                    text = formattedDate,
                     style = MaterialTheme.typography.titleMedium,
                     color = AceColors.TextPrimary,
                     maxLines = 1,

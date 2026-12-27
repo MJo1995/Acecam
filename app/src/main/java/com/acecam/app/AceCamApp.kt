@@ -10,6 +10,7 @@ import com.acecam.app.sos.SosStateHolder
 import com.acecam.app.sos.SosTapGuard
 import com.acecam.app.storage.GalleryExporter
 import com.acecam.app.storage.PrivateStorageManager
+import com.acecam.app.util.runCatchingCancellable
 import com.acecam.app.widget.AceCamSosWidgetProvider
 import com.acecam.app.widget.AceCamTileService
 import com.acecam.app.widget.AceCamWidgetProvider
@@ -40,7 +41,7 @@ class AceCamApp : Application() {
         if (settingsRepository.isBatteryAlertEnabledSync()) {
             BatteryAlertMonitor.startMonitoring(this)
             appScope.launch {
-                runCatching { BatteryAlertMonitor.checkAndAlert(this@AceCamApp) }
+                runCatchingCancellable { BatteryAlertMonitor.checkAndAlert(this@AceCamApp) }
             }
         } else {
             BatteryAlertMonitor.stopMonitoring(this)

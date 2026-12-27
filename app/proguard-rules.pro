@@ -1,11 +1,23 @@
-# Keep app components instantiated by Android OS
--keep class com.acecam.app.widget.** { *; }
--keep class com.acecam.app.service.** { *; }
--keep class com.acecam.app.sos.** { *; }
--keep class com.acecam.app.battery.** { *; }
+# Keep exact AndroidManifest.xml components instantiated by Android OS
+# Application
 -keep class com.acecam.app.AceCamApp { *; }
--keep class com.acecam.app.WidgetTrampolineActivity { *; }
+
+# Activities
 -keep class com.acecam.app.MainActivity { *; }
+-keep class com.acecam.app.WidgetTrampolineActivity { *; }
+-keep class com.acecam.app.sos.SosTrampolineActivity { *; }
+-keep class com.acecam.app.sos.SosCountdownActivity { *; }
+
+# Services
+-keep class com.acecam.app.service.RecordingService { *; }
+-keep class com.acecam.app.sos.SosDispatchService { *; }
+-keep class com.acecam.app.battery.BatteryMonitorJobService { *; }
+-keep class com.acecam.app.widget.AceCamTileService { *; }
+
+# BroadcastReceivers & AppWidgetProviders
+-keep class com.acecam.app.battery.BatteryAlertReceiver { *; }
+-keep class com.acecam.app.widget.AceCamWidgetProvider { *; }
+-keep class com.acecam.app.widget.AceCamSosWidgetProvider { *; }
 
 # Keep enum names serialized to DataStore preferences
 -keepclassmembers enum com.acecam.app.camera.** {

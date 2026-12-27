@@ -1,5 +1,6 @@
 package com.acecam.app.ui.screens.settings
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.acecam.app.R
@@ -49,6 +52,7 @@ import java.util.Locale
 internal fun SubPageContainer(
     title: String,
     onBack: () -> Unit,
+    onOpenDrawer: () -> Unit,
     content: @Composable () -> Unit
 ) {
     val s = LocalAceStrings.current
@@ -74,8 +78,19 @@ internal fun SubPageContainer(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
                 color = AceColors.TextPrimary,
-                modifier = Modifier.padding(start = 4.dp)
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp)
             )
+            IconButton(onClick = onOpenDrawer) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_menu),
+                    contentDescription = s.menuDesc,
+                    tint = AceColors.TextSecondary
+                )
+            }
         }
 
         Column(
@@ -92,13 +107,44 @@ internal fun SubPageContainer(
 }
 
 @Composable
+internal fun DeveloperBadge(
+    name: String,
+    onClick: (() -> Unit)? = null
+) {
+    val badgeModifier = if (onClick != null) {
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
+    Surface(
+        modifier = badgeModifier,
+        shape = RoundedCornerShape(8.dp),
+        color = AceColors.SurfaceElevated,
+        border = BorderStroke(1.dp, AceColors.Border)
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            color = AceColors.TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
 internal fun HubCategoryCard(
     title: String,
     subtitle: String,
     statusBadge: String?,
     statusColor: Color,
     needsAttention: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    @DrawableRes iconRes: Int? = null
 ) {
     Surface(
         modifier = Modifier
@@ -115,10 +161,29 @@ internal fun HubCategoryCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (iconRes != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (needsAttention) AceColors.AmberFlash.copy(alpha = 0.12f)
+                            else AceColors.SurfaceElevated
+                        )
+                ) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = if (needsAttention) AceColors.AmberFlash else AceColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -133,7 +198,7 @@ internal fun HubCategoryCard(
                 )
             }
             if (statusBadge != null) {
-                Spacer(modifier = Modifier.size(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = statusColor.copy(alpha = 0.14f),
@@ -144,10 +209,18 @@ internal fun HubCategoryCard(
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace,
                         color = statusColor,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_end),
+                contentDescription = null,
+                tint = AceColors.TextMuted,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

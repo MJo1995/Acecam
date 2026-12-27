@@ -1,17 +1,6 @@
 package com.acecam.app.ui
 
-import android.Manifest
 import android.app.Application
-import android.app.NotificationManager
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import android.os.PowerManager
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.acecam.app.AceCamApp
@@ -46,10 +35,10 @@ import com.acecam.app.sos.SosWhatsAppLauncher
 import com.acecam.app.sos.WhatsAppVariant
 import com.acecam.app.storage.RecordingItem
 import com.acecam.app.ui.i18n.AppLanguage
+import com.acecam.app.util.runCatchingCancellable
 import com.acecam.app.ui.i18n.stringsFor
 import com.acecam.app.widget.AceCamSosWidgetProvider
 import com.acecam.app.widget.AceCamTileService
-import com.acecam.app.widget.AceCamWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,22 +68,6 @@ data class DeviceCameraInfo(
     val supportsHevc: Boolean = true
 )
 
-data class SystemStatusState(
-    val freeBytes: Long = 0L,
-    val isBatteryUnrestricted: Boolean = false,
-    val hasPinnedWidget: Boolean = false,
-    val hasSosPinnedWidget: Boolean = false,
-    val canPinWidget: Boolean = false,
-    val hasCameraPermission: Boolean = false,
-    val hasAudioPermission: Boolean = false,
-    val hasNotificationPermission: Boolean = true,
-    val hasSmsPermission: Boolean = false,
-    val isDualSimWithoutDefaultSmsSim: Boolean = false,
-    val hasLocationPermission: Boolean = false,
-    val isLocationServiceEnabled: Boolean = false,
-    val isNotificationVisible: Boolean = true
-)
-
 class AceCamViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as AceCamApp
@@ -103,6 +76,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
     private val exporter = app.galleryExporter
     private val capabilities = CameraCapabilitiesHelper(application)
     private val locationProvider = SosLocationProvider(application)
+    private val statusChecker = SystemStatusChecker(application, storage, locationProvider)
 
     val oemGuide: OemGuide = OemBatteryGuide.currentDevice()
 
@@ -162,7 +136,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
     private val _exportingFileName = MutableStateFlow<String?>(null)
     val exportingFileName: StateFlow<String?> = _exportingFileName.asStateFlow()
 
-    private val _systemStatus = MutableStateFlow(readSystemStatus())
+    private val _systemStatus = MutableStateFlow(statusChecker.readStatus())
     val systemStatus: StateFlow<SystemStatusState> = _systemStatus.asStateFlow()
 
     private val _deviceCameraInfo = MutableStateFlow(DeviceCameraInfo())
@@ -265,7 +239,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshSystemStatus() {
-        _systemStatus.value = readSystemStatus()
+        _systemStatus.value = statusChecker.readStatus()
     }
 
     fun setLanguage(lang: AppLanguage) {
@@ -432,7 +406,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 BatteryAlertMonitor.startMonitoring(app)
                 withContext(Dispatchers.IO) {
-                    runCatching { BatteryAlertMonitor.checkAndAlert(app) }
+                    runCatchingCancellable { BatteryAlertMonitor.checkAndAlert(app) }
                 }
             } else {
                 BatteryAlertMonitor.stopMonitoring(app)
@@ -450,7 +424,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
             if (settings.isBatteryAlertEnabledSync()) {
                 BatteryAlertMonitor.startMonitoring(app)
                 withContext(Dispatchers.IO) {
-                    runCatching { BatteryAlertMonitor.checkAndAlert(app) }
+                    runCatchingCancellable { BatteryAlertMonitor.checkAndAlert(app) }
                 }
             }
         }
@@ -458,10 +432,10 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
 
     fun syncBatteryAlertOnResume() {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { locationProvider.refreshCachedLocationSilently() }
+            runCatchingCancellable { locationProvider.refreshCachedLocationSilently() }
             if (settings.isBatteryAlertEnabledSync()) {
                 BatteryAlertMonitor.ensureLiveReceiverRegistered(app)
-                runCatching { BatteryAlertMonitor.checkAndAlert(app) }
+                runCatchingCancellable { BatteryAlertMonitor.checkAndAlert(app) }
             }
         }
     }
@@ -609,63 +583,6 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     suspend fun loadThumbnail(item: RecordingItem) = storage.loadThumbnail(item.file)
-
-    private fun readSystemStatus(): SystemStatusState = SystemStatusState(
-        freeBytes = storage.availableBytes(),
-        isBatteryUnrestricted = checkBatteryUnrestricted(),
-        hasPinnedWidget = checkHasPinnedWidget(AceCamWidgetProvider::class.java),
-        hasSosPinnedWidget = checkHasPinnedWidget(AceCamSosWidgetProvider::class.java),
-        canPinWidget = checkCanPinWidget(),
-        hasCameraPermission = checkPermission(Manifest.permission.CAMERA),
-        hasAudioPermission = checkPermission(Manifest.permission.RECORD_AUDIO),
-        hasNotificationPermission = checkNotificationPermission(),
-        hasSmsPermission = SosSmsSender.hasSmsPermission(app),
-        isDualSimWithoutDefaultSmsSim = SosSmsSender.isDualSimWithoutDefaultSmsSim(app),
-        hasLocationPermission = locationProvider.hasLocationPermission(),
-        isLocationServiceEnabled = locationProvider.isLocationEnabled(),
-        isNotificationVisible = checkNotificationVisible()
-    )
-
-    private fun checkBatteryUnrestricted(): Boolean {
-        val pm = app.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return pm.isIgnoringBatteryOptimizations(app.packageName)
-    }
-
-    private fun checkHasPinnedWidget(providerClass: Class<out AppWidgetProvider>): Boolean {
-        return runCatching {
-            val manager = AppWidgetManager.getInstance(app)
-            val component = ComponentName(app, providerClass)
-            manager.getAppWidgetIds(component).isNotEmpty()
-        }.getOrDefault(false)
-    }
-
-    private fun checkCanPinWidget(): Boolean {
-        return runCatching {
-            AppWidgetManager.getInstance(app).isRequestPinAppWidgetSupported
-        }.getOrDefault(false)
-    }
-
-    private fun checkPermission(permission: String): Boolean {
-        return ContextCompat.checkSelfPermission(app, permission) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun checkNotificationPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true
-        }
-        return checkPermission(Manifest.permission.POST_NOTIFICATIONS)
-    }
-
-    private fun checkNotificationVisible(): Boolean {
-        return runCatching {
-            if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) {
-                return@runCatching false
-            }
-            val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = nm.getNotificationChannel(RecordingService.CHANNEL_ID)
-            channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
-        }.getOrDefault(true)
-    }
 
     companion object {
         fun shouldPromptInitialPermissions(
