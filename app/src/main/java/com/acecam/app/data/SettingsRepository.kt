@@ -52,8 +52,9 @@ class SettingsRepository(private val context: Context) {
     val sosConfigFlow: Flow<SosConfig> = context.dataStore.data.map { prefs ->
         SosConfig(
             emergencyPhone = prefs[KEY_SOS_PHONE] ?: "",
+            secondaryEmergencyPhone = prefs[KEY_SOS_SECONDARY_PHONE] ?: "",
             sosMessage = prefs[KEY_SOS_MESSAGE] ?: "",
-            whatsAppEnabled = prefs[KEY_SOS_WA_ENABLED] ?: true,
+            whatsAppEnabled = prefs[KEY_SOS_WA_ENABLED] ?: false,
             whatsAppVariant = prefs[KEY_SOS_WA_VARIANT]?.let {
                 runCatching { WhatsAppVariant.valueOf(it) }.getOrNull()
             } ?: WhatsAppVariant.STANDARD,
@@ -102,6 +103,14 @@ class SettingsRepository(private val context: Context) {
     fun isAudioEnabledSync(): Boolean = syncPrefs.getBoolean("record_audio", true)
 
     fun getEmergencyPhoneSync(): String = syncPrefs.getString("sos_phone", "") ?: ""
+
+    fun getSecondaryEmergencyPhoneSync(): String = syncPrefs.getString("sos_secondary_phone", "") ?: ""
+
+    fun hasAnyEmergencyPhoneSync(): Boolean =
+        com.acecam.app.sos.SosPhoneFormatter.resolveDistinctPhones(
+            getEmergencyPhoneSync(),
+            getSecondaryEmergencyPhoneSync()
+        ).isNotEmpty()
 
     fun isSosCountdownEnabledSync(): Boolean = syncPrefs.getBoolean("sos_countdown", true)
 
@@ -169,6 +178,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setEmergencyPhone(phone: String) {
         syncPrefs.edit().putString("sos_phone", phone).apply()
         context.dataStore.edit { it[KEY_SOS_PHONE] = phone }
+    }
+
+    suspend fun setSecondaryEmergencyPhone(phone: String) {
+        syncPrefs.edit().putString("sos_secondary_phone", phone).apply()
+        context.dataStore.edit { it[KEY_SOS_SECONDARY_PHONE] = phone }
     }
 
     suspend fun setSosMessage(message: String) {
@@ -293,6 +307,7 @@ class SettingsRepository(private val context: Context) {
         private val KEY_UPDATE_LAST_VERSION_CODE = intPreferencesKey("update_last_version_code")
 
         private val KEY_SOS_PHONE = stringPreferencesKey("sos_phone")
+        private val KEY_SOS_SECONDARY_PHONE = stringPreferencesKey("sos_secondary_phone")
         private val KEY_SOS_MESSAGE = stringPreferencesKey("sos_message")
         private val KEY_SOS_WA_ENABLED = booleanPreferencesKey("sos_wa_enabled")
         private val KEY_SOS_WA_VARIANT = stringPreferencesKey("sos_wa_variant")

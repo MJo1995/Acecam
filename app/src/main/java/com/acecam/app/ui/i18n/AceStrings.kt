@@ -305,6 +305,14 @@ interface AceStrings {
     val sosMapsGuideStep3: String
     val sosMapsGuideTip: String
 
+    // v1.2.9 Dual Emergency Contacts, Save Button State, SMS-First Priority & Progressive GPS
+    val sosContactsCardTitle: String
+    val sosSecondaryPhoneLabel: String
+    val sosSecondaryPhoneSubtitle: String
+    val sosSecondaryPhoneDuplicateHint: String
+    val sosSavedContactButton: String
+    val settingsHubSosReadyMultiple: (String, Int) -> String
+
     fun lensButtonLabel(lens: CameraLens): String =
         if (lens == CameraLens.BACK) backCamera else frontCamera
 
@@ -468,20 +476,20 @@ object EnglishStrings : AceStrings {
     override val sosLiveBannerText: (Int) -> String = { count -> "SOS Live Active • $count GPS updates sent" }
     override val sosLiveStopButton = "Stop"
     override val sosSectionTitle = "Emergency & SOS (Offline)"
-    override val sosPhoneLabel = "Emergency Number"
+    override val sosPhoneLabel = "Primary Emergency Number"
     override val sosPhonePlaceholder = "+201012345678"
-    override val sosPhoneInvalidHint = "Include country code (e.g. +20...) for WhatsApp & SMS"
+    override val sosPhoneInvalidHint = "Include country code (e.g. +20...) for SMS & WhatsApp"
     override val sosMessageLabel = "SOS Message"
     override val sosMessagePlaceholder = "Emergency! I need urgent help. Please contact me immediately."
     override val sosWhatsAppLabel = "WhatsApp App"
-    override val sosAutoSmsLabel = "Automatic Background SMS"
-    override val sosAutoSmsSubtitle = "Sends SMS silently without internet while recording continues."
+    override val sosAutoSmsLabel = "Automatic Background SMS (Primary)"
+    override val sosAutoSmsSubtitle = "Priority #1: sends silent offline SMS to your saved contact(s) without internet while recording continues."
     override val sosSmsPermGranted = "Allowed"
     override val sosSmsPermNeeded = "Permission needed"
     override val sosSmsAllowButton = "Allow SMS Permission"
     override val sosSmsRestrictedHint = "On Android 13–16 sideloaded APKs: if SMS is greyed out, open App Settings → ⋮ → Allow restricted settings first."
-    override val sosIncludeGpsLabel = "Accurate 2-Stage GPS"
-    override val sosIncludeGpsSubtitle = "Sends fast GPS immediately, plus a 2nd exact GPS SMS if indoors/slow lock."
+    override val sosIncludeGpsLabel = "High-Accuracy Offline GPS (≤ 20m)"
+    override val sosIncludeGpsSubtitle = "Pre-warms GPS during countdown for fast ≤ 20m accuracy. While SOS stays active, keeps refining GPS offline and sends sharper coordinates if accuracy improves or you move ≥ 50m (stops immediately when you tap Stop)."
     override val sosGpsPermNeeded = "Location needed"
     override val sosGpsAllowButton = "Allow Location Permission"
     override val sosGpsOffWarning = "Phone Location toggle is currently OFF."
@@ -490,7 +498,7 @@ object EnglishStrings : AceStrings {
     override val sosCountdownToggleLabel = "5-Second Cancel Countdown"
     override val sosCountdownToggleSubtitle = "Shows an easy Cancel screen after 3 taps on the SOS widget."
     override val sosLiveLabel = "SOS Live GPS Updates (SMS)"
-    override val sosLiveSubtitle = "Sends periodic live location SMS updates during an emergency."
+    override val sosLiveSubtitle = "Keeps SOS active up to 8 hours, continuously improving GPS accuracy and sending periodic location SMS updates until you tap Stop."
     override val sosLiveOptionOff = "Off"
     override val sosLiveOption15 = "15m / 3m"
     override val sosLiveOption30 = "30m / 5m"
@@ -520,14 +528,14 @@ object EnglishStrings : AceStrings {
     override val toggleOff = "Off"
 
     override val sosDispatchingStatus = "Getting GPS location & dispatching SOS..."
-    override val sosWhatsAppEnableLabel = "WhatsApp SOS (Text + GPS)"
-    override val sosWhatsAppEnableSubtitle = "Opens WhatsApp ready to send fast text + GPS link (no video). Turn Off for silent background SMS only."
-    override val sosNoChannelWarning = "Enable at least one channel (WhatsApp or SMS) for SOS to send alerts."
+    override val sosWhatsAppEnableLabel = "WhatsApp SOS (Optional — Off by Default)"
+    override val sosWhatsAppEnableSubtitle = "Off by default so silent offline SMS stays #1. Enable only if you also want WhatsApp opened ready to send text + clickable map link to your primary number."
+    override val sosNoChannelWarning = "Enable at least one channel (SMS or WhatsApp) for SOS to send alerts."
     override val sosPhoneEgyptHelper = "Pick any country code and enter the local number (with or without leading 0), or paste a full international +number."
     override val sosPhoneZeroTwoWarning = "Egypt country code is +20 (not 02). Example: +201012345678"
-    override val sosPhoneReadyPreview: (String) -> String = { formatted -> "Ready for WhatsApp & SMS: $formatted" }
-    override val sosSaveContactButton = "Save Emergency Contact"
-    override val noticeSosContactSaved = "Emergency contact & message saved"
+    override val sosPhoneReadyPreview: (String) -> String = { formatted -> "Ready for SMS & WhatsApp: $formatted" }
+    override val sosSaveContactButton = "Save Emergency Contacts & Message"
+    override val noticeSosContactSaved = "Emergency contacts & message saved"
     override val settingsHubRecordingTitle = "Recording & Quality"
     override val settingsHubSosTitle = "Emergency & SOS"
     override val settingsHubSosNotSet = "Not configured yet"
@@ -588,6 +596,13 @@ object EnglishStrings : AceStrings {
     override val sosMapsGuideStep2 = "2. Open Google Maps or Apple Maps and paste them into the search bar."
     override val sosMapsGuideStep3 = "3. Tap Search → your exact location (~1m precision) appears with Directions (works on offline maps too)."
     override val sosMapsGuideTip = "Tip: Share this quick step with your emergency contact ahead of time. We send coordinates without links over SMS so mobile carriers never silently block https:// URLs (while WhatsApp still sends clickable links normally)."
+
+    override val sosContactsCardTitle = "Emergency Contacts & Message"
+    override val sosSecondaryPhoneLabel = "Secondary Emergency Number (Optional)"
+    override val sosSecondaryPhoneSubtitle = "Automatically receives the same SOS & low-battery SMS alerts alongside your primary number."
+    override val sosSecondaryPhoneDuplicateHint = "Same as primary number — will only be texted once."
+    override val sosSavedContactButton = "✓ Saved"
+    override val settingsHubSosReadyMultiple: (String, Int) -> String = { phone, extra -> "Ready • $phone (+$extra)" }
 }
 
 object ArabicStrings : AceStrings {
@@ -743,20 +758,20 @@ object ArabicStrings : AceStrings {
     override val sosLiveBannerText: (Int) -> String = { count -> "SOS Live نشط • تم إرسال $count تحديث موقع" }
     override val sosLiveStopButton = "إيقاف"
     override val sosSectionTitle = "الطوارئ والاستغاثة (أوفلاين)"
-    override val sosPhoneLabel = "رقم الطوارئ"
+    override val sosPhoneLabel = "رقم الطوارئ الأساسي"
     override val sosPhonePlaceholder = "+201012345678"
-    override val sosPhoneInvalidHint = "اكتب الرقم بكود الدولة (مثل +20...) لواتساب وSMS"
+    override val sosPhoneInvalidHint = "اكتب الرقم بكود الدولة (مثل +20...) للرسائل وواتساب"
     override val sosMessageLabel = "رسالة الاستغاثة"
     override val sosMessagePlaceholder = "استغاثة عاجلة! أحتاج مساعدة فوراً، يرجى التواصل معي الآن."
     override val sosWhatsAppLabel = "تطبيق واتساب"
-    override val sosAutoSmsLabel = "رسالة SMS تلقائية في الخلفية"
-    override val sosAutoSmsSubtitle = "ترسل رسالة نصية صامتة بدون إنترنت مع استمرار تسجيل الفيديو."
+    override val sosAutoSmsLabel = "رسالة SMS تلقائية في الخلفية (الأولوية الأولى)"
+    override val sosAutoSmsSubtitle = "الأولوية رقم 1: ترسل رسالة نصية صامتة أوفلاين لأرقام الطوارئ بدون إنترنت مع استمرار تسجيل الفيديو."
     override val sosSmsPermGranted = "مفعّل"
     override val sosSmsPermNeeded = "يحتاج إذن"
     override val sosSmsAllowButton = "السماح بإذن الرسائل (SMS)"
     override val sosSmsRestrictedHint = "في أندرويد 13–16 (تثبيت خارج المتجر): لو خيار SMS مقفول، افتح إعدادات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة أولاً."
-    override val sosIncludeGpsLabel = "تحديد الموقع الدقيق (GPS بمرحلتين)"
-    override val sosIncludeGpsSubtitle = "يبعت موقع سريع فوراً، ثم رسالة SMS ثانية بالموقع الدقيق لو كنت داخل مبنى."
+    override val sosIncludeGpsLabel = "تحديد الموقع بدقة عالية (GPS ≤ 20م)"
+    override val sosIncludeGpsSubtitle = "يجهّز الـ GPS أثناء العدّ التنازلي لدقة عالية (≤ 20م) فوراً. وطالما الاستغاثة مستمرة، يواصل تحسين الدقة أوفلاين ويرسل موقعاً أدق إذا تحسّنت الدقة أو تحركت ≥ 50م (ويتوقف فوراً عند الضغط على إيقاف)."
     override val sosGpsPermNeeded = "يحتاج إذن الموقع"
     override val sosGpsAllowButton = "السماح بإذن الموقع (GPS)"
     override val sosGpsOffWarning = "زر الموقع (Location) مغلق حالياً في الهاتف."
@@ -765,7 +780,7 @@ object ArabicStrings : AceStrings {
     override val sosCountdownToggleLabel = "عدّ تنازلي 5 ثوانٍ مع زر إلغاء"
     override val sosCountdownToggleSubtitle = "يعرض نافذة إلغاء سهلة بعد 3 ضغطات على ويدجت الاستغاثة."
     override val sosLiveLabel = "تحديث الموقع الحي SOS Live (SMS)"
-    override val sosLiveSubtitle = "يرسل تحديثات موقع تلقائية كل عدة دقائق أثناء الطوارئ."
+    override val sosLiveSubtitle = "يُبقي الاستغاثة مستمرة حتى 8 ساعات، ويحسّن دقة الـ GPS ويرسل تحديثات موقع دورية عبر SMS حتى تضغط إيقاف."
     override val sosLiveOptionOff = "إيقاف"
     override val sosLiveOption15 = "15د / كل 3د"
     override val sosLiveOption30 = "30د / كل 5د"
@@ -795,14 +810,14 @@ object ArabicStrings : AceStrings {
     override val toggleOff = "إيقاف"
 
     override val sosDispatchingStatus = "جاري تحديد الموقع وإرسال الاستغاثة..."
-    override val sosWhatsAppEnableLabel = "الاستغاثة عبر واتساب (نص + موقع)"
-    override val sosWhatsAppEnableSubtitle = "يفتح واتساب جاهزاً لإرسال النص ورابط الموقع فقط (بدون فيديو). أوقفه لـ SMS صامت في الخلفية فقط."
-    override val sosNoChannelWarning = "فعّل قناة واحدة على الأقل (واتساب أو SMS) لكي تعمل الاستغاثة."
+    override val sosWhatsAppEnableLabel = "الاستغاثة عبر واتساب (اختياري — مقفل افتراضياً)"
+    override val sosWhatsAppEnableSubtitle = "مقفل افتراضياً لتبقى رسائل SMS الأوفلاين هي الأولوية الأولى. فعّله فقط عند الطلب إذا أردت فتح واتساب أيضاً بالنص ورابط الخرائط للرقم الأساسي."
+    override val sosNoChannelWarning = "فعّل قناة واحدة على الأقل (SMS أو واتساب) لكي تعمل الاستغاثة."
     override val sosPhoneEgyptHelper = "اختر كود أي دولة واكتب الرقم المحلي (بالصفر الأول أو بدونه)، أو الصق الرقم الدولي كاملاً."
     override val sosPhoneZeroTwoWarning = "كود مصر الصحيح هو +20 (وليس 02). مثال: +201012345678"
-    override val sosPhoneReadyPreview: (String) -> String = { formatted -> "جاهز لواتساب وSMS: $formatted" }
-    override val sosSaveContactButton = "حفظ رقم ورسالة الطوارئ"
-    override val noticeSosContactSaved = "تم حفظ رقم ورسالة الطوارئ"
+    override val sosPhoneReadyPreview: (String) -> String = { formatted -> "جاهز لـ SMS وواتساب: $formatted" }
+    override val sosSaveContactButton = "حفظ أرقام ورسالة الطوارئ"
+    override val noticeSosContactSaved = "تم حفظ أرقام ورسالة الطوارئ"
     override val settingsHubRecordingTitle = "التصوير والجودة"
     override val settingsHubSosTitle = "الطوارئ والاستغاثة (SOS)"
     override val settingsHubSosNotSet = "غير مُعدّ بعد"
@@ -863,6 +878,13 @@ object ArabicStrings : AceStrings {
     override val sosMapsGuideStep2 = "2. افتح خرائط جوجل (Google Maps) أو خرائط أبل والصقه في شريط البحث."
     override val sosMapsGuideStep3 = "3. اضغط بحث ← يظهر موقعك بدقة ~1 متر مع زر الاتجاهات (وتعمل حتى على الخرائط الأوفلاين)."
     override val sosMapsGuideTip = "نصيحة: أخبر جهة الطوارئ بهذه الخطوة السريعة مسبقاً. نرسل الإحداثيات بدون روابط في SMS لتفادي حجب شبكات المحمول لروابط https:// تلقائياً (بينما يرسل واتساب الرابط القابل للضغط بشكل طبيعي)."
+
+    override val sosContactsCardTitle = "أرقام ورسالة الطوارئ"
+    override val sosSecondaryPhoneLabel = "رقم الطوارئ الثاني (اختياري)"
+    override val sosSecondaryPhoneSubtitle = "يستقبل تلقائياً نفس رسائل SMS للاستغاثة وانخفاض البطارية مع الرقم الأساسي."
+    override val sosSecondaryPhoneDuplicateHint = "هذا الرقم مطابق للرقم الأساسي — سيُرسل إليه مرة واحدة فقط."
+    override val sosSavedContactButton = "✓ تم الحفظ"
+    override val settingsHubSosReadyMultiple: (String, Int) -> String = { phone, extra -> "جاهز • $phone (+$extra)" }
 }
 
 fun stringsFor(language: AppLanguage): AceStrings =

@@ -44,7 +44,8 @@ class SosFeatureBlackBoxSpecTest {
     fun sosConfig_defaultsMatchSafetyAndUsabilitySpec() {
         val cfg = SosConfig()
         assertEquals("", cfg.emergencyPhone)
-        assertTrue(cfg.whatsAppEnabled)
+        assertEquals("", cfg.secondaryEmergencyPhone)
+        assertFalse(cfg.whatsAppEnabled)
         assertEquals(WhatsAppVariant.STANDARD, cfg.whatsAppVariant)
         assertTrue(cfg.autoSmsEnabled)
         assertFalse(cfg.smsIncludeMapLink)
@@ -82,6 +83,37 @@ class SosFeatureBlackBoxSpecTest {
         assertFalse(SosPhoneFormatter.isValidPhone("   "))
         assertFalse(SosPhoneFormatter.isValidPhone("12345"))
         assertFalse(SosPhoneFormatter.isValidPhone("abc-def"))
+    }
+
+    @Test
+    fun dualEmergencyContacts_resolveDistinctPhonesAndDeduplicate() {
+        // Primary only
+        val cfgPrimary = SosConfig(emergencyPhone = "01012345678")
+        assertEquals(listOf("+201012345678"), cfgPrimary.resolvedEmergencyPhones())
+
+        // Primary + distinct secondary
+        val cfgBoth = SosConfig(
+            emergencyPhone = "+201012345678",
+            secondaryEmergencyPhone = "01198765432"
+        )
+        assertEquals(listOf("+201012345678", "+201198765432"), cfgBoth.resolvedEmergencyPhones())
+
+        // Duplicate entered in two different formats -> deduplicated to 1 recipient
+        val cfgDup = SosConfig(
+            emergencyPhone = "+201012345678",
+            secondaryEmergencyPhone = "01012345678"
+        )
+        assertEquals(listOf("+201012345678"), cfgDup.resolvedEmergencyPhones())
+
+        // Secondary only when primary is blank -> still works seamlessly
+        val cfgSecondaryOnly = SosConfig(
+            emergencyPhone = "",
+            secondaryEmergencyPhone = "+201212345678"
+        )
+        assertEquals(listOf("+201212345678"), cfgSecondaryOnly.resolvedEmergencyPhones())
+
+        // Invalid strings ignored
+        assertEquals(emptyList<String>(), SosPhoneFormatter.resolveDistinctPhones("", "123", "abc"))
     }
 
     // =========================================================================
@@ -247,11 +279,13 @@ class SosFeatureBlackBoxSpecTest {
     @Test
     fun locationEvaluator_acceptsOnlyFreshAndAccurateForImmediateSkipOfFollowUp() {
         val freshAccurate = SosLocationSnapshot(30.0, 31.2, 18f, 15_000L)
+        val freshMediumCoarse = SosLocationSnapshot(30.0, 31.2, 40f, 5_000L) // 40m -> not accurate enough (> 20m)
         val staleAccurate = SosLocationSnapshot(30.0, 31.2, 10f, 120_000L) // 2 min old -> unsafe in car
         val freshCoarse = SosLocationSnapshot(30.0, 31.2, 180f, 5_000L)    // 180m -> too coarse
         val zeroAccuracy = SosLocationSnapshot(30.0, 31.2, 0f, 5_000L)
 
         assertTrue(SosLocationEvaluator.isImmediatelyUsable(freshAccurate))
+        assertFalse(SosLocationEvaluator.isImmediatelyUsable(freshMediumCoarse))
         assertFalse(SosLocationEvaluator.isImmediatelyUsable(staleAccurate))
         assertFalse(SosLocationEvaluator.isImmediatelyUsable(freshCoarse))
         assertFalse(SosLocationEvaluator.isImmediatelyUsable(zeroAccuracy))
@@ -269,7 +303,7 @@ class SosFeatureBlackBoxSpecTest {
     }
 
     @Test
-    fun locationEvaluator_suppressesStationaryFollowUpJitterUnder100mAndAllowsRealMoves() {
+    fun locationEvaluator_suppressesStationaryFollowUpJitterUnder50mAndAllowsRealMoves() {
         // Stationary phone jitter (~32m between coarse 80m indoor fix and refined 15m GPS fix)
         val indoorCoarse = SosLocationSnapshot(27.79450, 30.84532, 80f, 4_000L)
         val refinedSameSpot = SosLocationSnapshot(27.79428, 30.84510, 15f, 1_000L)
@@ -279,22 +313,117 @@ class SosFeatureBlackBoxSpecTest {
             refinedSameSpot.latitude,
             refinedSameSpot.longitude
         )
-        assertTrue("Expected ~32m jitter, was $jitterMeters", jitterMeters in 20.0..50.0)
+        assertTrue("Expected ~32m jitter, was $jitterMeters", jitterMeters in 20.0..45.0)
         assertFalse(
-            "Should NOT send a duplicate 2nd SMS when refined fix is <100m away",
+            "Should NOT send a duplicate 2nd SMS when refined fix is <50m away",
             SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, refinedSameSpot)
         )
 
         // Missing Stage 1 fix -> MUST send follow-up SMS
         assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(null, refinedSameSpot))
 
-        // Real distance shift (~350m away) -> MUST send follow-up correction SMS
-        val movedFix = SosLocationSnapshot(27.79750, 30.84650, 14f, 1_000L)
-        assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, movedFix))
+        // Real street/building shift (~65m away) with sharp 12m accuracy -> MUST send follow-up correction SMS
+        val streetShiftFix = SosLocationSnapshot(27.79508, 30.84532, 12f, 1_000L)
+        val shiftMeters = SosLocationEvaluator.distanceMeters(
+            indoorCoarse.latitude,
+            indoorCoarse.longitude,
+            streetShiftFix.latitude,
+            streetShiftFix.longitude
+        )
+        assertTrue("Expected ~65m shift, was $shiftMeters", shiftMeters in 55.0..75.0)
+        assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, streetShiftFix))
 
         // Fresh indoor fix (<= 60s old) uses current-location phrasing rather than "آخر موقع (1د)"
         val freshIndoorSms = SosMessageBuilder.buildSmsLocationInstructionMessage(indoorCoarse, isArabic = true)
         assertTrue(freshIndoorSms.startsWith("انسخ موقعي على الخريطة:"))
+    }
+
+    @Test
+    fun locationEvaluator_progressiveRefinementImprovesAccuracyWithoutSpamming() {
+        val t0 = 1_000_000L
+        val spacing = SosLocationEvaluator.PROGRESSIVE_MIN_SPACING_MS
+        val coarseIndoor = SosLocationSnapshot(30.04442, 31.23571, 80f, 3_000L)
+        val staleCached = SosLocationSnapshot(30.04442, 31.23571, 25f, 180_000L)
+        val sharpLock = SosLocationSnapshot(30.04445, 31.23573, 15f, 1_000L)
+        val pinpointLock = SosLocationSnapshot(30.04446, 31.23574, 8f, 1_000L)
+        val moved65m = SosLocationSnapshot(30.04505, 31.23574, 10f, 1_000L)
+
+        // 1. Missing initial fix -> first usable live fix (<=120m) is sent immediately
+        assertTrue(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = null,
+                candidate = coarseIndoor,
+                nowElapsedMs = t0,
+                lastSentElapsedMs = 0L,
+                refinementsSentInWindow = 0
+            )
+        )
+
+        // 2. Stale (>60s) initial fix -> immediately upgraded by a fresh live fix
+        assertTrue(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = staleCached,
+                candidate = sharpLock,
+                nowElapsedMs = t0 + 5_000L,
+                lastSentElapsedMs = t0,
+                refinementsSentInWindow = 0
+            )
+        )
+
+        // 3. Anti-spam spacing: sharp upgrade within <30s of last sent fix is held back
+        assertFalse(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = coarseIndoor,
+                candidate = sharpLock,
+                nowElapsedMs = t0 + spacing - 5_000L,
+                lastSentElapsedMs = t0,
+                refinementsSentInWindow = 0
+            )
+        )
+
+        // 4. After 30s spacing: coarse 80m -> sharp 15m GPS lock IS sent
+        assertTrue(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = coarseIndoor,
+                candidate = sharpLock,
+                nowElapsedMs = t0 + spacing,
+                lastSentElapsedMs = t0,
+                refinementsSentInWindow = 0
+            )
+        )
+
+        // 5. Already sent pinpoint (<=12m) at same spot -> stationary updates are suppressed
+        assertFalse(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = pinpointLock,
+                candidate = SosLocationSnapshot(30.04447, 31.23575, 5f, 1_000L),
+                nowElapsedMs = t0 + spacing * 2,
+                lastSentElapsedMs = t0 + spacing,
+                refinementsSentInWindow = 1
+            )
+        )
+
+        // 6. Real movement (>=50m) even after pinpoint lock -> sent immediately once spaced
+        assertTrue(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = pinpointLock,
+                candidate = moved65m,
+                nowElapsedMs = t0 + spacing * 2,
+                lastSentElapsedMs = t0 + spacing,
+                refinementsSentInWindow = 1
+            )
+        )
+
+        // 7. Window refinement cap reached -> suppressed to prevent carrier SMS flooding
+        assertFalse(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = coarseIndoor,
+                candidate = moved65m,
+                nowElapsedMs = t0 + spacing * 5,
+                lastSentElapsedMs = t0 + spacing * 4,
+                refinementsSentInWindow = SosLocationEvaluator.MAX_PROGRESSIVE_REFINEMENTS_PER_WINDOW
+            )
+        )
     }
 
     // =========================================================================

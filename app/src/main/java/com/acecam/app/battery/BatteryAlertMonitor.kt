@@ -17,7 +17,6 @@ import com.acecam.app.R
 import com.acecam.app.sos.SosLocationProvider
 import com.acecam.app.sos.SosLocationSnapshot
 import com.acecam.app.sos.SosMessageBuilder
-import com.acecam.app.sos.SosPhoneFormatter
 import com.acecam.app.sos.SosSmsSender
 import com.acecam.app.sos.SosVibrationPatterns
 import kotlinx.coroutines.CoroutineScope
@@ -282,8 +281,9 @@ object BatteryAlertMonitor {
         if (decision == BatteryAlertDecision.NONE) return false
 
         val isArabic = settings.isArabicSync()
+        val recipients = cfg.resolvedEmergencyPhones()
         val canSendSms = cfg.batteryAlertSendSms &&
-            SosPhoneFormatter.isValidPhone(cfg.emergencyPhone) &&
+            recipients.isNotEmpty() &&
             SosSmsSender.hasSmsPermission(appCtx)
 
         when (decision) {
@@ -291,7 +291,7 @@ object BatteryAlertMonitor {
                 // 1) Local phone alert: distinct 3-long-pulse vibration + high-priority notification
                 fireLocalPhoneAlert(appCtx, reading.percent, isArabic, isTest = false)
 
-                // 2) Optional automatic SMS with live or cached GPS location
+                // 2) Optional automatic SMS with live or cached GPS location to all configured numbers
                 if (canSendSms) {
                     val location = resolveBatterySmsLocation(appCtx, cfg.includeGps)
                     val smsMessages = buildList {
@@ -306,9 +306,9 @@ object BatteryAlertMonitor {
                             add(SosMessageBuilder.buildSmsMapLinkMessage(location.latitude, location.longitude))
                         }
                     }
-                    SosSmsSender.sendSosSmsSequence(
+                    SosSmsSender.sendSosSmsToRecipients(
                         context = appCtx,
-                        rawPhone = cfg.emergencyPhone,
+                        rawPhones = recipients,
                         messages = smsMessages
                     )
                 }
@@ -318,7 +318,7 @@ object BatteryAlertMonitor {
                 // 1) Calm local confirmation notification (no alarming vibration)
                 fireLocalChargerSafeNotice(appCtx, reading.percent, isArabic, sentSms = canSendSms)
 
-                // 2) Single reassuring SMS with current % + live or cached GPS location
+                // 2) Single reassuring SMS with current % + live or cached GPS location to all configured numbers
                 if (canSendSms) {
                     val location = resolveBatterySmsLocation(appCtx, cfg.includeGps)
                     val smsMessages = buildList {
@@ -333,9 +333,9 @@ object BatteryAlertMonitor {
                             add(SosMessageBuilder.buildSmsMapLinkMessage(location.latitude, location.longitude))
                         }
                     }
-                    SosSmsSender.sendSosSmsSequence(
+                    SosSmsSender.sendSosSmsToRecipients(
                         context = appCtx,
-                        rawPhone = cfg.emergencyPhone,
+                        rawPhones = recipients,
                         messages = smsMessages
                     )
                 }

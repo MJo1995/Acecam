@@ -375,12 +375,15 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
 
     // ---- SOS & Low-Battery settings ----
 
-    fun saveEmergencyContact(rawPhone: String, message: String) {
+    fun saveEmergencyContact(rawPrimaryPhone: String, rawSecondaryPhone: String, message: String) {
         viewModelScope.launch {
             val strings = stringsFor(language.value)
-            val normalized = SosPhoneFormatter.normalizePhone(rawPhone)
-            val storedPhone = if (normalized.isNotEmpty()) normalized else rawPhone.trim()
-            settings.setEmergencyPhone(storedPhone)
+            val normalizedPrimary = SosPhoneFormatter.normalizePhone(rawPrimaryPhone)
+            val storedPrimary = if (normalizedPrimary.isNotEmpty()) normalizedPrimary else rawPrimaryPhone.trim()
+            val normalizedSecondary = SosPhoneFormatter.normalizePhone(rawSecondaryPhone)
+            val storedSecondary = if (normalizedSecondary.isNotEmpty()) normalizedSecondary else rawSecondaryPhone.trim()
+            settings.setEmergencyPhone(storedPrimary)
+            settings.setSecondaryEmergencyPhone(storedSecondary)
             settings.setSosMessage(message.trim().take(SosMessageBuilder.MAX_CUSTOM_SOS_CHARS))
             AceCamSosWidgetProvider.updateAllWidgets(app)
             _snackbar.tryEmit(strings.noticeSosContactSaved)
@@ -477,14 +480,18 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
         _snackbar.tryEmit(strings.noticeSosTestDone)
     }
 
-    fun runRealSmsTest(rawPhoneCandidate: String) {
+    fun runRealSmsTest(rawPrimaryCandidate: String, rawSecondaryCandidate: String = "") {
         if (_isTestingRealSms.value) return
         viewModelScope.launch {
             val strings = stringsFor(language.value)
             val isArabic = language.value == AppLanguage.ARABIC
-            val phoneToUse = SosPhoneFormatter.normalizePhone(rawPhoneCandidate)
-                .ifEmpty { SosPhoneFormatter.normalizePhone(sosConfig.value.emergencyPhone) }
-            if (phoneToUse.isEmpty()) {
+            val recipients = SosPhoneFormatter.resolveDistinctPhones(
+                rawPrimaryCandidate,
+                rawSecondaryCandidate
+            ).ifEmpty {
+                sosConfig.value.resolvedEmergencyPhones()
+            }
+            if (recipients.isEmpty()) {
                 _smsTestFeedback.value = false to strings.noticeSosNeedPhone
                 _snackbar.tryEmit(strings.noticeSosNeedPhone)
                 return@launch
@@ -498,7 +505,15 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
             _smsTestFeedback.value = null
             val testBody = SosMessageBuilder.buildRealSmsTestMessage(isArabic)
             val result = withContext(Dispatchers.IO) {
-                SosSmsSender.sendSmsVerified(app, phoneToUse, testBody)
+                var overall: SmsSendResult = SmsSendResult.Sent
+                recipients.forEachIndexed { index, phone ->
+                    if (index > 0) kotlinx.coroutines.delay(600L)
+                    val r = SosSmsSender.sendSmsVerified(app, phone, testBody)
+                    if (r != SmsSendResult.Sent && overall == SmsSendResult.Sent) {
+                        overall = r
+                    }
+                }
+                overall
             }
             _isTestingRealSms.value = false
             val feedback = when (result) {
@@ -530,7 +545,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val strings = stringsFor(language.value)
             val cfg = sosConfig.value
-            val phone = SosPhoneFormatter.normalizePhone(cfg.emergencyPhone)
+            val phone = cfg.resolvedEmergencyPhones().firstOrNull().orEmpty()
             if (phone.isEmpty()) {
                 _snackbar.tryEmit(strings.noticeSosNeedPhone)
                 return@launch

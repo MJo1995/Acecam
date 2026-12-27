@@ -15,6 +15,9 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -101,7 +104,7 @@ class SosLocationProvider(private val context: Context) {
 
     /**
      * Stage 1: Fast yet accurate location fetch capped at [timeoutMs] (default 5s).
-     * Returns immediately (0ms) if a fresh accurate fix (<=60s & <=50m) is already available,
+     * Returns immediately (0ms) if a fresh accurate fix (<=60s & <=20m) is already available,
      * or returns the instant an accurate fix arrives from Fused/GPS/Network within [timeoutMs].
      */
     suspend fun fetchQuickLocation(timeoutMs: Long = 5_000L): QuickLocationResult {
@@ -113,7 +116,7 @@ class SosLocationProvider(private val context: Context) {
             )
         }
         if (!isLocationEnabled()) {
-            val cached = getBestLastKnown()
+            val cached = getBestAvailableOrCached()
             return QuickLocationResult(
                 snapshot = cached,
                 isLocationDisabled = true,
@@ -121,7 +124,7 @@ class SosLocationProvider(private val context: Context) {
             )
         }
 
-        val cached = getBestLastKnown()
+        val cached = getBestAvailableOrCached()
         if (cached != null && SosLocationEvaluator.isImmediatelyUsable(cached)) {
             return QuickLocationResult(
                 snapshot = cached,
@@ -284,6 +287,64 @@ class SosLocationProvider(private val context: Context) {
             withContext(Dispatchers.Main.immediate) {
                 runCatching { locationManager.removeUpdates(listener) }
             }
+        }
+    }
+
+    /**
+     * Streams live multi-provider location fixes (`Fused + GPS + Network`) while an SOS session
+     * stays active. Immediately unregisters all OS listeners upon cancellation (e.g., Stop SOS).
+     */
+    @SuppressLint("MissingPermission")
+    fun streamLocationUpdates(minTimeMs: Long = 2_000L): Flow<SosLocationSnapshot> = callbackFlow {
+        if (!hasLocationPermission() || !isLocationEnabled()) {
+            close()
+            return@callbackFlow
+        }
+        val activeProviders = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                isProviderEnabledSafe(LocationManager.FUSED_PROVIDER)
+            ) {
+                add(LocationManager.FUSED_PROVIDER)
+            }
+            if (isProviderEnabledSafe(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
+            if (isProviderEnabledSafe(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
+        }
+        if (activeProviders.isEmpty()) {
+            close()
+            return@callbackFlow
+        }
+
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                val snap = toSnapshot(location)
+                if (snap.accuracyMeters > 0f) {
+                    saveCachedLocation(snap)
+                    trySend(snap)
+                }
+            }
+
+            @Deprecated("Deprecated in Android API 29")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+
+        withContext(Dispatchers.Main.immediate) {
+            for (provider in activeProviders) {
+                runCatching {
+                    locationManager.requestLocationUpdates(
+                        provider,
+                        minTimeMs,
+                        0f,
+                        listener,
+                        Looper.getMainLooper()
+                    )
+                }
+            }
+        }
+
+        awaitClose {
+            runCatching { locationManager.removeUpdates(listener) }
         }
     }
 

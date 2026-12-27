@@ -76,8 +76,7 @@ class SosTrampolineActivity : Activity() {
 
             TapGuardOutcome.Triggered -> {
                 val settings = AceCamApp.settingsRepository(applicationContext)
-                val emergencyPhone = settings.getEmergencyPhoneSync()
-                if (!SosPhoneFormatter.isValidPhone(emergencyPhone)) {
+                if (!settings.hasAnyEmergencyPhoneSync()) {
                     // Don't burn cooldown if not configured yet; guide user to Settings
                     SosTapGuard.clearArmedTaps(applicationContext)
                     AceCamSosWidgetProvider.updateAllWidgets(applicationContext)

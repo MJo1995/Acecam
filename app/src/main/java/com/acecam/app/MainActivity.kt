@@ -67,7 +67,6 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.acecam.app.service.RecordingService
-import com.acecam.app.sos.SosPhoneFormatter
 import com.acecam.app.storage.RecordingItem
 import com.acecam.app.ui.AceCamViewModel
 import com.acecam.app.ui.i18n.AppLanguage
@@ -748,7 +747,7 @@ private fun AceCamRoot(
                     isLoading = isLoadingLibrary,
                     exportingFileName = exportingFileName,
                     hasEmergencyPhone = sosConfig.whatsAppEnabled &&
-                        SosPhoneFormatter.isValidPhone(sosConfig.emergencyPhone),
+                        sosConfig.resolvedEmergencyPhones().isNotEmpty(),
                     onRefresh = viewModel::refreshLibrary,
                     onPlay = { playingItem = it },
                     onExportToGallery = viewModel::exportToGallery,

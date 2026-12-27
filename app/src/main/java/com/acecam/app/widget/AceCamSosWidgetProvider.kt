@@ -15,7 +15,6 @@ import com.acecam.app.AceCamApp
 import com.acecam.app.MainActivity
 import com.acecam.app.R
 import com.acecam.app.sos.SosDispatchService
-import com.acecam.app.sos.SosPhoneFormatter
 import com.acecam.app.sos.SosStateHolder
 import com.acecam.app.sos.SosTapGuard
 import com.acecam.app.sos.SosTrampolineActivity
@@ -173,7 +172,7 @@ class AceCamSosWidgetProvider : AppWidgetProvider() {
             views.setImageViewResource(R.id.sos_widget_icon, iconRes)
 
             val settings = AceCamApp.settingsRepository(context)
-            val hasPhone = SosPhoneFormatter.isValidPhone(settings.getEmergencyPhoneSync())
+            val hasPhone = settings.hasAnyEmergencyPhoneSync()
 
             val pendingIntent = when {
                 !hasPhone -> {

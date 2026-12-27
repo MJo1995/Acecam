@@ -6,7 +6,7 @@
   <b>العربية</b> • <a href="#english-version">English Below ↓</a> • <a href="README.ar.md">النسخة العربية المستقلة</a>
 </p>
 
-> ### [⬇️ تحميل تطبيق AceCam v1.2.8 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)
+> ### [⬇️ تحميل تطبيق AceCam v1.2.9 مباشرةً (APK — 4.1 ميجابايت)](https://github.com/MJo1995/Acecam/releases/download/v1.2.9/AceCam-v1.2.9-universal.apk)
 > أندرويد 10 – 16 • معزول 100% عن الإنترنت • بدون إعلانات • مجاني ومفتوح المصدر
 
 تطبيق أندرويد خفيف وهادئ صُمّم لأمانك الشخصي وراحة بالك — يصوّر الفيديو بهدوء والشاشة مغلقة، يبعث استغاثة نصية سريعة بموقعك الدقيق **حتى بدون إنترنت**، وينبّهك قبل ما بطاريتك تفصل، **بدون أي اتصال بالإنترنت وبدون استهلاك للبطارية.**
@@ -40,23 +40,24 @@
 - **حماية الفيديوهات الطويلة ومشغّل مدمج:** يقسّم التسجيلات الطويلة تلقائياً لحماية ملفاتك، مع مشغّل فيديو مدمج وسريع.
 - **التحكم في الإشعار:** يمكنك إخفاء إشعار التسجيل من شريط الحالة بسهولة من داخل الإعدادات.
 
-### 3. نظام الاستغاثة الفوري (رسالتا SMS بدون روابط — مقاوم لحجب الشبكات + دولي!)
+### 3. نظام الاستغاثة الفوري (SMS أولوية أولى + رقمين للطوارئ + تحسين GPS مستمر!)
 بمجرد تأكيد الاستغاثة — **سريع وخفيف جداً ومع استمرار تسجيل الفيديو المحلي بدون أي توقف** — يرسل التطبيق **نص الاستغاثة + موقعك الدقيق فقط** (بدون إرسال أي فيديو):
-- **رسالتا SMS قصيرتان بدون روابط أو كلمات محجوبة (مضمونتا الوصول ضد فلاتر الشبكات):** لأن كثيراً من شبكات المحمول تحجب رسائل SMS التي تحتوي على روابط `https://` أو أسماء شركات مثل «جوجل» بصمت، يرسل التطبيق افتراضياً رسالتين قصيرتين منفصلتين (`≤ 70` حرفاً لكل رسالة):
+- **رسالتا SMS قصيرتان بدون روابط أو كلمات محجوبة (الأولوية الأولى ومضمونتا الوصول):** لأن كثيراً من شبكات المحمول تحجب رسائل SMS التي تحتوي على روابط `https://` أو أسماء شركات مثل «جوجل» بصمت، يرسل التطبيق افتراضياً رسالتين قصيرتين منفصلتين (`≤ 70` حرفاً لكل رسالة):
   - **الرسالة الأولى (`SMS #1`):** نص الاستغاثة الخاص بك فقط (حتى `70` حرفاً مع عداد حي ومعاينة فورية في الإعدادات).
   - **الرسالة الثانية (`SMS #2` بعد 3 ثوانٍ):** إحداثيات GPS الدقيقة بصيغة مجربة ومؤكدة الوصول *(مثال: `انسخ موقعي على الخريطة: 30.04442,31.23571`)*.
   - يتوفر أيضاً خيار اختياري لإضافة رسالة ثالثة برابط خرائط جوجل إذا كانت شبكتك تسمح بالروابط، مع تأكيد حقيقي من المودم، وتنبيه لأجهزة الشريحتين (`Dual-SIM`)، وزر **«اختبار إرسال SMS حقيقي»**.
+- **دعم رقمي طوارئ (أساسي + ثانٍ اختياري):** يمكنك حفظ رقم طوارئ ثانٍ يستقبل تلقائياً نفس رسائل الاستغاثة وتحديثات الموقع والبطارية بتوزيع متداخل وسريع (`4.5` ثوانٍ لإيصال الرسالتين للرقمين معاً مع فاصل آمن ضد حجب الشبكات ومنع التكرار التلقائي).
 - **كيف يفتح الطرف الآخر موقعك من رسالة SMS؟ (في 3 خطوات سريعة):**
   1. انسخ رقم الإحداثيات من الرسالة الثانية (مثال: `30.04442,31.23571`).
   2. افتح **خرائط جوجل (Google Maps)** أو خرائط أبل والصقه في شريط البحث.
   3. اضغط بحث ← يظهر موقعك بدقة `~1` متر مع زر الاتجاهات (وتعمل حتى على الخرائط الأوفلاين). *(أخبر جهة الطوارئ بهذه الخطوة السريعة مسبقاً.)*
 - **مُختار دولي سريع لأكواد الدول:** يعمل داخل مصر وخارجها مع قائمة دول سريعة قابلة للبحث (عربي/إنجليزي/كود الدولة) وتنسيق دولي تلقائي لـ SMS وواتساب.
-- **فتح واتساب مباشرةً (اختياري — يمكنك إيقافه):** يفتح محادثة رقم الطوارئ برسالة النص ورابط خرائط جوجل القابل للضغط مباشرةً (واتساب لا يتأثر بفلاتر روابط SMS)، وإذا أوقفت واتساب تتحول الاستغاثة إلى **SMS صامت 100% في الخلفية**.
-- **موقع دقيق سريع بدون رسائل مكررة + `SOS Live` ممتد:** يجهّز الـ GPS مسبقاً أثناء العدّ التنازلي ليصل موقعك الدقيق فوراً بدون تأخير (ولا يرسل رسالة تصحيح ثانية إلا إذا تحركت فعلياً بأكثر من `100` متر)، مع خيارات **`SOS Live`** الدورية (`15د / كل 3د`، `30د / كل 5د`، **`1س / كل 10د`**، **`8س / كل ساعة`**) وزر إيقاف فوري دون إيقاف تسجيل الفيديو المحلي.
+- **الاستغاثة عبر واتساب (اختياري — مقفل افتراضياً):** مقفل افتراضياً لتبقى رسائل SMS الأوفلاين الصامتة هي الأولوية الأولى، ويمكنك تفعيله عند الطلب لفتح محادثة الرقم الأساسي برسالة النص ورابط خرائط جوجل القابل للضغط مباشرةً.
+- **دقة GPS عالية (`≤ 20` متراً) وتحسين تدريجي مستمر + `SOS Live` حتى 8 ساعات:** يجهّز الـ GPS مسبقاً أثناء العدّ التنازلي لأدق موقع أولي فوراً، وطالما لم تضغط **إيقاف** يواصل تحسين الدقة أوفلاين ويرسل موقعاً أدق فور تحسّن الدقة أو التحرك `≥ 50` متراً — مع خيارات **`SOS Live`** الدورية (`15د / كل 3د`، `30د / كل 5د`، **`1س / كل 10د`**، **`8س / كل ساعة`**) وزر إيقاف فوري دون إيقاف تسجيل الفيديو المحلي.
 
 ### 4. تنبيه انخفاض البطارية الذكي + طمأنة توصيل الشاحن
 - **تنبيه فوري ومميز على هاتفك:** بمجرد وصول بطاريتك إلى `15%` (أو `10%` / `20%` حسب اختيارك)، ينبّهك التطبيق فوراً بإشعار واضح و**3 هزات طويلة مميزة**، ويتكرر بهدوء كل **5 دقائق** (بحد أقصى 4 مرات) حتى توصيل الشاحن.
-- **رسالة طوارئ بالموقع + رسالة طمأنة عند الشحن:** يرسل تلقائياً رسالة SMS خالية من الروابط لرقم الطوارئ بنسبة البطارية وإحداثيات موقعك (مع كاش محلي احتياطي عند تقييد الـ GPS في الخلفية)، وبمجرد توصيل الشاحن يرسل **رسالة طمأنة واحدة بالموقع** ويوقف التنبيهات تلقائياً.
+- **رسالة طوارئ بالموقع + رسالة طمأنة عند الشحن:** يرسل تلقائياً رسالة SMS خالية من الروابط لأرقام الطوارئ المسجلة بنسبة البطارية وإحداثيات موقعك (مع كاش محلي احتياطي عند تقييد الـ GPS في الخلفية)، وبمجرد توصيل الشاحن يرسل **رسالة طمأنة واحدة بالموقع** ويوقف التنبيهات تلقائياً.
 
 ---
 
@@ -67,15 +68,15 @@
 | **العزل عن الإنترنت** | أوفلاين 100% — صفر إنترنت، صفر إعلانات، صفر تتبع |
 | **استهلاك البطارية** | خفيف جداً — بدون معاينة كاميرا، ولا استهلاك في الخلفية أثناء التوقف |
 | **أيقونات الشاشة الخارجية** | أيقونة للتصوير (ضغطة واحدة) + أيقونة منفصلة للاستغاثة (3 ضغطات مع اهتزاز) + خيار تسجيل محلي تلقائي |
-| **الاستغاثة والموقع** | رسالتا SMS بدون روابط (نص 70 حرفاً + إحداثيات دقيقة) + واتساب برابط مباشر + مُختار دولي + `SOS Live` حتى 8 ساعات |
+| **الاستغاثة والموقع** | أولوية SMS لرقمين (نص 70 حرفاً + إحداثيات `≤ 20م` مع تحسين مستمر) + واتساب اختياري + `SOS Live` حتى 8 ساعات |
 | **تنبيه البطارية والشحن** | تنبيه فوري + 3 هزات طويلة + SMS بالموقع كل 5 دقائق (حد أقصى 4) + رسالة طمأنة بالموقع عند توصيل الشاحن |
-| **سهولة الإعداد واللغة** | إعدادات مقسّمة + معاينة حية لرسائل SMS + اختبار SMS حقيقي + ترجمة كاملة (عربي وإنجليزي) |
+| **سهولة الإعداد واللغة** | إعدادات مقسّمة + زر حفظ ذكي + معاينة حية لرسائل SMS + اختبار SMS حقيقي + ترجمة كاملة (عربي وإنجليزي) |
 
 ---
 
 ## التحميل والتثبيت (في دقيقة واحدة)
 
-1. حمّل ملف **[⬇️ `AceCam-v1.2.8-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لو أردت ملف التحقق `SHA256`)*.
+1. حمّل ملف **[⬇️ `AceCam-v1.2.9-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.9/AceCam-v1.2.9-universal.apk)** مباشرةً على هاتفك *(أو افتح [صفحة الإصدار](https://github.com/MJo1995/Acecam/releases/latest) لو أردت ملف التحقق `SHA256`)*.
 2. اضغط على الملف لتثبيته على هاتفك.
    > **ملاحظة حول Google Play Protect عند أول تثبيت:** لأن التطبيق يُثبّت مباشرةً من GitHub (خارج متجر Google Play) ويستخدم صلاحية `SEND_SMS` والموقع (`GPS`) للاستغاثة بدون إنترنت، قد يطلب Google Play Protect إجراء فحص روتيني عند التثبيت لأول مرة. التطبيق **لا يملك صلاحية الإنترنت (`INTERNET`) نهائياً** — ولا يمكنه الاتصال بأي خادم — والكود بالكامل مفتوح المصدر هنا للمراجعة والتحقق.
 3. عند أول فتح، اتبع شاشة الإعداد السريع لتفعيل الصلاحيات وإضافة الأيقونات السريعة على شاشتك الرئيسية في دقيقة واحدة.
@@ -99,7 +100,7 @@
   <a href="#acecam--أمانك-الشخصي-في-جيبك-بهدوء-وبخصوصية-تامة">العربية بالأعلى ↑</a> • <b>English</b>
 </p>
 
-> ### [⬇️ Direct Download AceCam v1.2.8 (APK — 4.1 MB)](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)
+> ### [⬇️ Direct Download AceCam v1.2.9 (APK — 4.1 MB)](https://github.com/MJo1995/Acecam/releases/download/v1.2.9/AceCam-v1.2.9-universal.apk)
 > Android 10 – 16 • 100% Isolated from Internet • Zero Ads • Free & Open Source
 
 Lightweight, dark, and completely isolated from the internet — records video quietly with your screen off, sends fast offline text + GPS SOS alerts, and warns you before your battery dies, **with zero internet permission and minimal battery impact.**
@@ -124,28 +125,29 @@ Place two calm, borderless icons directly on your phone's home screen with one t
 - Keeps recording reliably with the screen locked or while using other apps.
 - Front & back cameras (up to `4K`), live rear flash toggle, automatic hiding from Recent Apps while recording or during SOS, automatic clip splitting, quiet notification control, and a built-in video player.
 
-### 3. Fast Offline Text + Exact GPS SOS (2-Message Link-Free Verified SMS & Worldwide Numbers)
-- **Carrier-Safe 2-Message Link-Free Background SMS:** Because many mobile carriers silently drop P2P SMS messages containing `https://` links or major brand keywords (like `"Google"`), AceCam defaults to sending two short, single-part (`≤ 70` chars), **URL-free & brand-free** SMS messages spaced 3s apart:
+### 3. Fast Offline Text + Exact GPS SOS (SMS Priority #1, Dual Contacts & Progressive GPS)
+- **Carrier-Safe 2-Message Link-Free Background SMS (Priority #1):** Because many mobile carriers silently drop P2P SMS messages containing `https://` links or major brand keywords (like `"Google"`), AceCam defaults to sending two short, single-part (`≤ 70` chars), **URL-free & brand-free** SMS messages:
   - **SMS #1:** Your SOS alert message only (full 70-char budget with a live character counter and recipient preview in Settings).
   - **SMS #2 (after 3s):** Real-carrier-verified GPS coordinates *(e.g. `Copy my location on Maps: 30.04442,31.23571`)*.
   - Includes an optional toggle to add an extra Google Maps link SMS #3 if your carrier allows URLs, plus real modem `sentIntent` verification, Dual-SIM checks, and a **Test Real SMS Delivery** button.
+- **Dual Emergency Contacts (Primary + Optional Secondary):** Optionally add a second emergency contact who automatically receives the same SOS, progressive GPS, `SOS Live`, and low-battery SMS alerts with carrier-safe interleaved pacing (4.5s for both messages to both contacts) and automatic deduplication.
 - **How the Recipient Opens Your SMS Location (3 Quick Steps):**
   1. Copy the coordinates from SMS #2 (e.g. `30.04442,31.23571`).
   2. Open **Google Maps** or Apple Maps and paste them into the search bar.
   3. Tap Search → your exact location (~1m precision) appears with Directions (even works on offline maps). *(Share this quick tip with your emergency contact ahead of time.)*
 - **Offline International Country Code Picker:** Searchable worldwide dial code selector (works inside Egypt and globally) with automatic trunk-zero normalization for both SMS and WhatsApp.
-- **Optional WhatsApp SOS (Text + Clickable Maps Link):** Opens WhatsApp directly to your emergency contact with your SOS text and clickable `https://maps.google.com/?q=...` link ready to send (WhatsApp is unaffected by carrier SMS filters; no video attachment) — or turn WhatsApp Off for 100% silent background SMS only.
-- **Fast Accurate GPS & Extended `SOS Live`:** Pre-warms GPS during the 5-second countdown for instant accurate coordinates without duplicate stationary follow-up SMS (`< 100m`), plus periodic link-free **`SOS Live`** updates (`15m / 3m`, `30m / 5m`, **`1h / 10m`**, **`8h / 1h`**) without interrupting local video recording.
+- **WhatsApp SOS (Optional — Off by Default):** Off by default so silent offline SMS stays #1. Enable on demand if you also want WhatsApp opened directly to your primary contact with your SOS text and clickable `https://maps.google.com/?q=...` link ready to send.
+- **High-Accuracy Offline GPS (`≤ 20m`), Progressive Refinement & Extended `SOS Live`:** Pre-warms GPS during the 5-second countdown for fast accurate first fixes, continuously sharpens coordinates offline while SOS stays active (sending updates only on genuine precision gains or `≥ 50m` movement, stopping immediately on Stop), plus periodic link-free **`SOS Live`** updates (`15m / 3m`, `30m / 5m`, **`1h / 10m`**, **`8h / 1h`**) without interrupting local video recording.
 
 ### 4. Smart Low-Battery Alert & Safe-Charging Notice
-- Alerts **you** immediately at `15%` (`10% / 15% / 20%`) with a notification and **3 unmistakable long vibration pulses**, repeating gently every **5 minutes** (max 4 per cycle) until plugged in — plus optional link-free SMS with your battery level and live/cached GPS coordinates, and **one reassuring SMS with location** once the charger is connected.
+- Alerts **you** immediately at `15%` (`10% / 15% / 20%`) with a notification and **3 unmistakable long vibration pulses**, repeating gently every **5 minutes** (max 4 per cycle) until plugged in — plus optional link-free SMS with your battery level and live/cached GPS coordinates to your saved emergency contact(s), and **one reassuring SMS with location** once the charger is connected.
 
 ### 5. Clean Settings & Instant Bilingual UI
-- Organized Settings hub with dedicated sub-screens, live 2-SMS preview, direct one-tap permission buttons, and full Arabic (RTL) / English (LTR) localization across screens, notifications, and the Quick Settings tile.
+- Organized Settings hub with dedicated sub-screens, smart Save button state, live 2-SMS preview, direct one-tap permission buttons, and full Arabic (RTL) / English (LTR) localization across screens, notifications, and the Quick Settings tile.
 
 ## Download & Install
 
-1. Tap the button above or download **[`AceCam-v1.2.8-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.8/AceCam-v1.2.8-universal.apk)** directly *(or visit the [Release page](https://github.com/MJo1995/Acecam/releases/latest) for `SHA256SUMS.txt`)*.
+1. Tap the button above or download **[`AceCam-v1.2.9-universal.apk`](https://github.com/MJo1995/Acecam/releases/download/v1.2.9/AceCam-v1.2.9-universal.apk)** directly *(or visit the [Release page](https://github.com/MJo1995/Acecam/releases/latest) for `SHA256SUMS.txt`)*.
 2. Tap to install and complete the 1-minute setup screen.
    > **Note on Google Play Protect (first install):** Because AceCam is sideloaded directly from GitHub (outside Google Play) and requests `SEND_SMS` + `GPS` for offline emergency alerts, Google Play Protect may prompt a routine scan on first install. AceCam has **ZERO `INTERNET` permissions** — it cannot reach any server — and is 100% open source.
 3. **Staying up to date (100% offline):** AceCam automatically prompts you every 30 days to open GitHub and verify you're on the latest version (never shown while recording or during SOS), plus a one-tap **Check GitHub for Updates** button in Settings. You can also click **Watch → Custom → Releases** on GitHub for automatic email alerts.

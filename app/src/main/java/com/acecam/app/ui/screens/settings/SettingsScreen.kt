@@ -36,7 +36,6 @@ import com.acecam.app.camera.VideoFps
 import com.acecam.app.data.OemGuide
 import com.acecam.app.sos.SosConfig
 import com.acecam.app.sos.SosLiveDuration
-import com.acecam.app.sos.SosPhoneFormatter
 import com.acecam.app.sos.WhatsAppVariant
 import com.acecam.app.ui.DeviceCameraInfo
 import com.acecam.app.ui.SystemStatusState
@@ -65,7 +64,7 @@ data class SettingsActions(
     val onSelectCodec: (VideoCodec) -> Unit,
     val onSelectBitrateTier: (BitrateTier) -> Unit,
     val onSelectAutoSplit: (AutoSplitInterval) -> Unit,
-    val onSaveEmergencyContact: (String, String) -> Unit,
+    val onSaveEmergencyContact: (String, String, String) -> Unit,
     val onSetWhatsAppEnabled: (Boolean) -> Unit,
     val onSelectWhatsAppVariant: (WhatsAppVariant) -> Unit,
     val onSetAutoSmsEnabled: (Boolean) -> Unit,
@@ -82,7 +81,7 @@ data class SettingsActions(
     val onOpenSimSettings: () -> Unit,
     val onPinSosWidget: () -> Unit,
     val onRunSosSafeTest: () -> Unit,
-    val onTestRealSms: (String) -> Unit,
+    val onTestRealSms: (String, String) -> Unit,
     val onSetBatteryAlertEnabled: (Boolean) -> Unit,
     val onSelectBatteryThreshold: (Int) -> Unit,
     val onSetBatteryAlertSendSms: (Boolean) -> Unit,
@@ -165,8 +164,13 @@ private fun SettingsHubPage(
     val sosConfig = state.sosConfig
     val status = state.systemStatus
 
-    val normalizedPhone = SosPhoneFormatter.normalizePhone(sosConfig.emergencyPhone)
-    val sosConfigured = normalizedPhone.isNotEmpty()
+    val resolvedPhones = sosConfig.resolvedEmergencyPhones()
+    val sosConfigured = resolvedPhones.isNotEmpty()
+    val sosHubSubtitle = when {
+        resolvedPhones.isEmpty() -> s.settingsHubSosNotSet
+        resolvedPhones.size == 1 -> s.settingsHubSosReady(resolvedPhones.first())
+        else -> s.settingsHubSosReadyMultiple(resolvedPhones.first(), resolvedPhones.size - 1)
+    }
     val permsList = listOf(
         status.hasCameraPermission && status.hasAudioPermission,
         status.hasNotificationPermission,
@@ -206,7 +210,7 @@ private fun SettingsHubPage(
         // 2. Emergency & SOS
         HubCategoryCard(
             title = s.settingsHubSosTitle,
-            subtitle = if (sosConfigured) s.settingsHubSosReady(normalizedPhone) else s.settingsHubSosNotSet,
+            subtitle = sosHubSubtitle,
             statusBadge = if (sosConfigured) s.toggleOn else s.permMissingBadge,
             statusColor = if (sosConfigured) AceColors.SuccessGreen else AceColors.AmberFlash,
             needsAttention = !sosConfigured,

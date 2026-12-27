@@ -55,6 +55,11 @@ import com.acecam.app.ui.i18n.AppLanguage
 import com.acecam.app.ui.i18n.LocalAceStrings
 import com.acecam.app.ui.theme.AceColors
 
+private enum class PhoneFieldTarget {
+    PRIMARY,
+    SECONDARY
+}
+
 @Composable
 internal fun SosSettingsSubPage(
     state: SettingsUiState,
@@ -74,89 +79,94 @@ internal fun SosSettingsSubPage(
         CountryDialCodes.defaultCountry(networkCountryIso = networkIso)
     }
 
-    val initialSplit = remember(sosConfig.emergencyPhone, fallbackCountry) {
+    val initialPrimarySplit = remember(sosConfig.emergencyPhone, fallbackCountry) {
         CountryDialCodes.splitPhone(sosConfig.emergencyPhone, fallbackCountry)
+    }
+    val initialSecondarySplit = remember(sosConfig.secondaryEmergencyPhone, fallbackCountry) {
+        CountryDialCodes.splitPhone(sosConfig.secondaryEmergencyPhone, fallbackCountry)
     }
 
     // Local draft state saved explicitly via Save button (prevents DataStore typing race!)
-    var selectedCountry by remember(sosConfig.emergencyPhone) { mutableStateOf(initialSplit.first) }
-    var localPhoneDraft by remember(sosConfig.emergencyPhone) { mutableStateOf(initialSplit.second) }
+    var selectedCountry by remember(sosConfig.emergencyPhone) { mutableStateOf(initialPrimarySplit.first) }
+    var localPhoneDraft by remember(sosConfig.emergencyPhone) { mutableStateOf(initialPrimarySplit.second) }
+
+    var selectedSecondaryCountry by remember(sosConfig.secondaryEmergencyPhone) {
+        mutableStateOf(initialSecondarySplit.first)
+    }
+    var localSecondaryPhoneDraft by remember(sosConfig.secondaryEmergencyPhone) {
+        mutableStateOf(initialSecondarySplit.second)
+    }
+
     var messageDraft by remember(sosConfig.sosMessage) {
         mutableStateOf(sosConfig.sosMessage.take(SosMessageBuilder.MAX_CUSTOM_SOS_CHARS))
     }
-    var showCountryPicker by remember { mutableStateOf(false) }
+    var countryPickerTarget by remember { mutableStateOf<PhoneFieldTarget?>(null) }
 
     val combinedE164 = CountryDialCodes.combineToE164(selectedCountry, localPhoneDraft)
     val hasZeroTwoMistake = selectedCountry.iso == "EG" &&
         SosPhoneFormatter.looksLikeEgyptZeroTwoMistake(localPhoneDraft)
-    val effectivePhoneForSave = combinedE164.ifEmpty { localPhoneDraft.trim() }
-    val isDirty = effectivePhoneForSave != sosConfig.emergencyPhone ||
-        messageDraft.trim().take(SosMessageBuilder.MAX_CUSTOM_SOS_CHARS) != sosConfig.sosMessage
+    val effectivePhoneForSave = if (localPhoneDraft.isBlank()) "" else combinedE164.ifEmpty { localPhoneDraft.trim() }
 
-    if (showCountryPicker) {
+    val combinedSecondaryE164 = CountryDialCodes.combineToE164(selectedSecondaryCountry, localSecondaryPhoneDraft)
+    val hasSecondaryZeroTwoMistake = selectedSecondaryCountry.iso == "EG" &&
+        SosPhoneFormatter.looksLikeEgyptZeroTwoMistake(localSecondaryPhoneDraft)
+    val effectiveSecondaryForSave = if (localSecondaryPhoneDraft.isBlank()) {
+        ""
+    } else {
+        combinedSecondaryE164.ifEmpty { localSecondaryPhoneDraft.trim() }
+    }
+    val isDuplicateSecondary = combinedSecondaryE164.isNotEmpty() && combinedSecondaryE164 == combinedE164
+
+    val primaryValidOrEmpty = localPhoneDraft.isBlank() || (!hasZeroTwoMistake && combinedE164.isNotEmpty())
+    val secondaryValidOrEmpty = localSecondaryPhoneDraft.isBlank() ||
+        (!hasSecondaryZeroTwoMistake && combinedSecondaryE164.isNotEmpty())
+
+    val isDirty = effectivePhoneForSave != sosConfig.emergencyPhone ||
+        effectiveSecondaryForSave != sosConfig.secondaryEmergencyPhone ||
+        messageDraft.trim().take(SosMessageBuilder.MAX_CUSTOM_SOS_CHARS) != sosConfig.sosMessage
+    val canSave = isDirty && primaryValidOrEmpty && secondaryValidOrEmpty
+    val hasSavedContact = sosConfig.resolvedEmergencyPhones().isNotEmpty()
+
+    countryPickerTarget?.let { target ->
         CountryCodePickerDialog(
-            selectedCountry = selectedCountry,
+            selectedCountry = if (target == PhoneFieldTarget.PRIMARY) selectedCountry else selectedSecondaryCountry,
             isArabic = isArabic,
             onSelect = { chosen ->
-                selectedCountry = chosen
-                showCountryPicker = false
+                if (target == PhoneFieldTarget.PRIMARY) {
+                    selectedCountry = chosen
+                } else {
+                    selectedSecondaryCountry = chosen
+                }
+                countryPickerTarget = null
             },
-            onDismiss = { showCountryPicker = false }
+            onDismiss = { countryPickerTarget = null }
         )
     }
 
     SubPageContainer(title = s.settingsHubSosTitle, onBack = onBack) {
-        // Card 1: International Emergency Phone & SOS Message
-        SettingsCard(title = s.sosPhoneLabel) {
+        // Card 1: International Emergency Contacts (Primary + Optional Secondary) & SOS Message
+        SettingsCard(title = s.sosContactsCardTitle) {
             SettingLabel(
                 title = s.sosPhoneLabel,
                 subtitle = s.sosPhoneEgyptHelper
             )
 
             // Always LTR for country code + digits so numbers never visually reverse in Arabic RTL
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(AceColors.Background)
-                            .border(1.dp, AceColors.Border, RoundedCornerShape(12.dp))
-                            .clickable { showCountryPicker = true }
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
-                    ) {
-                        Text(
-                            text = "${selectedCountry.flag} +${selectedCountry.dialCode} ▾",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = FontFamily.Monospace,
-                            color = AceColors.TextPrimary
-                        )
-                    }
-
-                    Box(modifier = Modifier.weight(1f)) {
-                        LightTextField(
-                            value = localPhoneDraft,
-                            onValueChange = { typed ->
-                                val trimmed = typed.trim()
-                                if (trimmed.startsWith("+") || (trimmed.startsWith("00") && trimmed.length > 4)) {
-                                    val (detected, remainder) = CountryDialCodes.splitPhone(trimmed, selectedCountry)
-                                    selectedCountry = detected
-                                    localPhoneDraft = remainder
-                                } else {
-                                    localPhoneDraft = typed
-                                }
-                            },
-                            placeholder = selectedCountry.exampleLocal,
-                            singleLine = true,
-                            keyboardType = KeyboardType.Phone
-                        )
+            PhoneDialInputRow(
+                selectedCountry = selectedCountry,
+                localDraft = localPhoneDraft,
+                onPickCountry = { countryPickerTarget = PhoneFieldTarget.PRIMARY },
+                onValueChange = { typed ->
+                    val trimmed = typed.trim()
+                    if (trimmed.startsWith("+") || (trimmed.startsWith("00") && trimmed.length > 4)) {
+                        val (detected, remainder) = CountryDialCodes.splitPhone(trimmed, selectedCountry)
+                        selectedCountry = detected
+                        localPhoneDraft = remainder
+                    } else {
+                        localPhoneDraft = typed
                     }
                 }
-            }
+            )
 
             Spacer(modifier = Modifier.height(6.dp))
             when {
@@ -175,6 +185,61 @@ internal fun SosSettingsSubPage(
                     )
                 }
                 localPhoneDraft.isNotBlank() -> {
+                    Text(
+                        text = s.sosPhoneInvalidHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AceColors.AmberFlash
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            SettingLabel(
+                title = s.sosSecondaryPhoneLabel,
+                subtitle = s.sosSecondaryPhoneSubtitle
+            )
+
+            PhoneDialInputRow(
+                selectedCountry = selectedSecondaryCountry,
+                localDraft = localSecondaryPhoneDraft,
+                onPickCountry = { countryPickerTarget = PhoneFieldTarget.SECONDARY },
+                onValueChange = { typed ->
+                    val trimmed = typed.trim()
+                    if (trimmed.startsWith("+") || (trimmed.startsWith("00") && trimmed.length > 4)) {
+                        val (detected, remainder) = CountryDialCodes.splitPhone(trimmed, selectedSecondaryCountry)
+                        selectedSecondaryCountry = detected
+                        localSecondaryPhoneDraft = remainder
+                    } else {
+                        localSecondaryPhoneDraft = typed
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+            when {
+                hasSecondaryZeroTwoMistake -> {
+                    Text(
+                        text = s.sosPhoneZeroTwoWarning,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AceColors.AmberFlash
+                    )
+                }
+                isDuplicateSecondary -> {
+                    Text(
+                        text = s.sosSecondaryPhoneDuplicateHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AceColors.AmberFlash
+                    )
+                }
+                combinedSecondaryE164.isNotEmpty() -> {
+                    Text(
+                        text = "✓ ${s.sosPhoneReadyPreview(combinedSecondaryE164)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AceColors.SuccessGreen
+                    )
+                }
+                localSecondaryPhoneDraft.isNotBlank() -> {
                     Text(
                         text = s.sosPhoneInvalidHint,
                         style = MaterialTheme.typography.bodySmall,
@@ -262,26 +327,30 @@ internal fun SosSettingsSubPage(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            val showSavedState = !isDirty && hasSavedContact
             Button(
                 onClick = {
                     actions.onSaveEmergencyContact(
                         effectivePhoneForSave,
+                        effectiveSecondaryForSave,
                         messageDraft.take(SosMessageBuilder.MAX_CUSTOM_SOS_CHARS)
                     )
                 },
-                enabled = isDirty || localPhoneDraft.isNotBlank(),
+                enabled = canSave,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AceColors.TextPrimary,
-                    contentColor = AceColors.Background
+                    contentColor = AceColors.Background,
+                    disabledContainerColor = AceColors.SurfaceElevated,
+                    disabledContentColor = if (showSavedState) AceColors.SuccessGreen else AceColors.TextMuted
                 )
             ) {
-                Text(s.sosSaveContactButton)
+                Text(if (showSavedState) s.sosSavedContactButton else s.sosSaveContactButton)
             }
         }
 
-        // Card 2: Channels & Safety Controls (WhatsApp On/Off, SMS On/Off, SMS Format, Dual-SIM, GPS, Local Auto-Record, Countdown, SOS Live)
+        // Card 2: Channels & Safety Controls (Priority #1 Auto SMS, SMS Format, Dual-SIM, SOS Live, GPS, Optional WhatsApp, Local Auto-Record, Countdown)
         SettingsCard(title = s.sosSectionTitle) {
             if (!sosConfig.whatsAppEnabled && !sosConfig.autoSmsEnabled) {
                 Surface(
@@ -301,33 +370,7 @@ internal fun SosSettingsSubPage(
                 }
             }
 
-            // WhatsApp Master Toggle (fast text + GPS link only — never sends video)
-            SettingLabel(
-                title = s.sosWhatsAppEnableLabel,
-                subtitle = s.sosWhatsAppEnableSubtitle
-            )
-            OptionRow(
-                options = listOf(
-                    Triple(s.toggleOn, sosConfig.whatsAppEnabled, true),
-                    Triple(s.toggleOff, !sosConfig.whatsAppEnabled, true)
-                ),
-                onSelectIndex = { actions.onSetWhatsAppEnabled(it == 0) }
-            )
-
-            if (sosConfig.whatsAppEnabled) {
-                Spacer(modifier = Modifier.height(12.dp))
-                SettingLabel(title = s.sosWhatsAppLabel)
-                OptionRow(
-                    options = WhatsAppVariant.entries.map { variant ->
-                        Triple(variant.label, sosConfig.whatsAppVariant == variant, true)
-                    },
-                    onSelectIndex = { actions.onSelectWhatsAppVariant(WhatsAppVariant.entries[it]) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Auto SMS Master Toggle
+            // Priority #1: Auto SMS Master Toggle
             StatusHeaderRow(
                 title = s.sosAutoSmsLabel,
                 badge = if (status.hasSmsPermission) s.permGrantedBadge else s.permMissingBadge,
@@ -449,7 +492,7 @@ internal fun SosSettingsSubPage(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Accurate 2-Stage GPS Toggle
+            // High-Accuracy Offline GPS (≤ 20m) with Progressive Refinement
             StatusHeaderRow(
                 title = s.sosIncludeGpsLabel,
                 badge = if (status.hasLocationPermission) s.permGrantedBadge else s.permMissingBadge,
@@ -476,6 +519,32 @@ internal fun SosSettingsSubPage(
             } else if (sosConfig.includeGps && !status.isLocationServiceEnabled) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AmberActionButton(label = s.permOpenLocationToggle, onClick = actions.onOpenLocationSettings)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Optional WhatsApp Master Toggle (Off by default — opt-in on demand)
+            SettingLabel(
+                title = s.sosWhatsAppEnableLabel,
+                subtitle = s.sosWhatsAppEnableSubtitle
+            )
+            OptionRow(
+                options = listOf(
+                    Triple(s.toggleOn, sosConfig.whatsAppEnabled, true),
+                    Triple(s.toggleOff, !sosConfig.whatsAppEnabled, true)
+                ),
+                onSelectIndex = { actions.onSetWhatsAppEnabled(it == 0) }
+            )
+
+            if (sosConfig.whatsAppEnabled) {
+                Spacer(modifier = Modifier.height(12.dp))
+                SettingLabel(title = s.sosWhatsAppLabel)
+                OptionRow(
+                    options = WhatsAppVariant.entries.map { variant ->
+                        Triple(variant.label, sosConfig.whatsAppVariant == variant, true)
+                    },
+                    onSelectIndex = { actions.onSelectWhatsAppVariant(WhatsAppVariant.entries[it]) }
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -581,7 +650,7 @@ internal fun SosSettingsSubPage(
 
             // Real SMS Delivery Diagnostic Test (reports actual modem/carrier sentIntent result)
             OutlinedButton(
-                onClick = { actions.onTestRealSms(effectivePhoneForSave) },
+                onClick = { actions.onTestRealSms(effectivePhoneForSave, effectiveSecondaryForSave) },
                 enabled = !state.isTestingRealSms,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -611,6 +680,49 @@ internal fun SosSettingsSubPage(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = AceColors.TextSecondary)
             ) {
                 Text(s.sosTestSafeButton)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhoneDialInputRow(
+    selectedCountry: CountryDialCode,
+    localDraft: String,
+    onPickCountry: () -> Unit,
+    onValueChange: (String) -> Unit
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AceColors.Background)
+                    .border(1.dp, AceColors.Border, RoundedCornerShape(12.dp))
+                    .clickable(onClick = onPickCountry)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = "${selectedCountry.flag} +${selectedCountry.dialCode} ▾",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = FontFamily.Monospace,
+                    color = AceColors.TextPrimary
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                LightTextField(
+                    value = localDraft,
+                    onValueChange = onValueChange,
+                    placeholder = selectedCountry.exampleLocal,
+                    singleLine = true,
+                    keyboardType = KeyboardType.Phone
+                )
             }
         }
     }

@@ -187,6 +187,74 @@ object SosSmsSender {
         return SmsSequenceResult(primaryResult = firstRes, results = results)
     }
 
+    /**
+     * Dispatches [messages] cleanly across 1 or more deduplicated emergency contacts.
+     * Interleaves by message index (SMS #1 -> Contact 1, then Contact 2; then SMS #2 -> Contact 1,
+     * then Contact 2) with carrier-safe spacing so all contacts get the urgent alert right away.
+     */
+    suspend fun sendSosSmsToRecipients(
+        context: Context,
+        rawPhones: List<String>,
+        messages: List<String>,
+        delayBetweenMs: Long = DEFAULT_SEQUENCE_DELAY_MS
+    ): SmsSequenceResult {
+        val recipients = SosPhoneFormatter.resolveDistinctPhones(*rawPhones.toTypedArray())
+        if (recipients.isEmpty()) {
+            val invalid = SmsSendResult.InvalidPhone
+            return SmsSequenceResult(primaryResult = invalid, results = listOf(invalid))
+        }
+        if (recipients.size == 1) {
+            return sendSosSmsSequence(context, recipients[0], messages, delayBetweenMs)
+        }
+
+        val nonBlank = messages.map { it.trim() }.filter { it.isNotEmpty() }
+        if (nonBlank.isEmpty()) {
+            val emptyFailure = SmsSendResult.Failed("Empty message")
+            return SmsSequenceResult(primaryResult = emptyFailure, results = listOf(emptyFailure))
+        }
+
+        // With 2 contacts, 1.5s between different recipients still guarantees >= 3.0s between
+        // consecutive messages to the SAME recipient (0s P1, 1.5s P2, 3.0s P1, 4.5s P2).
+        val stepDelayMs = (delayBetweenMs / recipients.size).coerceAtLeast(1_500L)
+        val results = ArrayList<SmsSendResult>(nonBlank.size * recipients.size)
+        var firstSuccess: SmsSendResult? = null
+        var firstFailure: SmsSendResult? = null
+        var isFirstTransmission = true
+
+        for (msg in nonBlank) {
+            var anySentThisStep = false
+            for (phone in recipients) {
+                if (!isFirstTransmission) {
+                    delay(stepDelayMs)
+                }
+                isFirstTransmission = false
+                val res = sendSmsVerified(context, phone, msg)
+                results.add(res)
+                if (res is SmsSendResult.Sent) {
+                    anySentThisStep = true
+                    if (firstSuccess == null) firstSuccess = res
+                } else if (firstFailure == null) {
+                    firstFailure = res
+                }
+                // Stop early on modem-level blockers (no permission / no default SIM / airplane mode)
+                if (res is SmsSendResult.PermissionMissing ||
+                    res is SmsSendResult.NoDefaultSim ||
+                    res is SmsSendResult.NoService
+                ) {
+                    return SmsSequenceResult(primaryResult = firstSuccess ?: res, results = results)
+                }
+            }
+            if (!anySentThisStep) {
+                break
+            }
+        }
+
+        return SmsSequenceResult(
+            primaryResult = firstSuccess ?: firstFailure ?: SmsSendResult.Failed("Unknown error"),
+            results = results
+        )
+    }
+
     internal fun mapSentBroadcastResult(resultCode: Int, intent: Intent?): SmsSendResult {
         return when (resultCode) {
             Activity.RESULT_OK -> SmsSendResult.Sent

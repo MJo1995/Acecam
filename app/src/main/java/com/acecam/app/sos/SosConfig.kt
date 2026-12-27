@@ -18,8 +18,9 @@ enum class SosLiveDuration(val minutes: Int, val intervalMinutes: Int) {
 
 data class SosConfig(
     val emergencyPhone: String = "",
+    val secondaryEmergencyPhone: String = "",
     val sosMessage: String = "",
-    val whatsAppEnabled: Boolean = true,
+    val whatsAppEnabled: Boolean = false,
     val whatsAppVariant: WhatsAppVariant = WhatsAppVariant.STANDARD,
     val autoSmsEnabled: Boolean = true,
     val smsIncludeMapLink: Boolean = false,
@@ -31,7 +32,13 @@ data class SosConfig(
     val batteryAlertEnabled: Boolean = true,
     val batteryAlertThresholdPercent: Int = 15,
     val batteryAlertSendSms: Boolean = true
-)
+) {
+    /**
+     * Returns 0, 1, or 2 distinct normalized E.164 emergency phone numbers (Primary first, then Secondary).
+     */
+    fun resolvedEmergencyPhones(): List<String> =
+        SosPhoneFormatter.resolveDistinctPhones(emergencyPhone, secondaryEmergencyPhone)
+}
 
 object SosPhoneFormatter {
     private const val MIN_DIGITS = 7
@@ -103,6 +110,12 @@ object SosPhoneFormatter {
     }
 
     fun isValidPhone(raw: String): Boolean = normalizePhone(raw).isNotEmpty()
+
+    /**
+     * Normalizes, validates, and deduplicates multiple emergency phone candidates while preserving order.
+     */
+    fun resolveDistinctPhones(vararg rawPhones: String): List<String> =
+        rawPhones.map { normalizePhone(it) }.filter { it.isNotEmpty() }.distinct()
 
     internal fun mapDigitChar(ch: Char): Char = when (ch) {
         in '\u0660'..'\u0669' -> ('0'.code + (ch.code - 0x0660)).toChar()
