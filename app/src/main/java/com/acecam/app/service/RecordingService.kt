@@ -543,7 +543,7 @@ class RecordingService : Service() {
     companion object {
         private const val TAG = "RecordingService"
         const val CHANNEL_ID = "acecam_recording_channel"
-        private const val NOTIFICATION_ID = 1001
+        internal const val NOTIFICATION_ID = 1001
         private const val MAX_WAKELOCK_MS = 12L * 60L * 60L * 1000L // 12h safety cap
         private const val STARTUP_WATCHDOG_MS = 8_000L
 

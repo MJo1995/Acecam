@@ -24,6 +24,7 @@ import com.acecam.app.WidgetTrampolineActivity
 import com.acecam.app.data.SettingsRepository
 import com.acecam.app.sos.SosDispatchService
 import com.acecam.app.sos.SosStateHolder
+import com.acecam.app.sos.SosTapGuard
 import com.acecam.app.sos.SosVibrationPatterns
 import com.acecam.app.ui.i18n.AppLanguage
 import kotlinx.coroutines.CoroutineScope
@@ -229,9 +230,6 @@ class PowerButtonTriggerService : Service() {
 
     private fun onPowerTriggerFired() {
         val appCtx = applicationContext
-        // Short unmistakable confirmation pulse (works even when screen is off via USAGE_ALARM)
-        SosVibrationPatterns.vibrate(appCtx, SosVibrationPatterns.POWER_TRIGGER_CONFIRMED_MS)
-
         when (currentMode) {
             PowerButtonTriggerMode.SOS -> dispatchSosFromPowerButton(appCtx)
             PowerButtonTriggerMode.RECORD -> toggleRecordingFromPowerButton(appCtx)
@@ -248,8 +246,26 @@ class PowerButtonTriggerService : Service() {
             return
         }
         if (!settingsRepository.hasAnyEmergencyPhoneSync()) {
+            SosStateHolder.resetIdle(
+                if (isArabicCurrent) {
+                    "أضف رقم طوارئ أولاً لتفعيل الاستغاثة بزر الباور"
+                } else {
+                    "Add an emergency contact first to use Power Button SOS"
+                }
+            )
             return
         }
+
+        // Respect shared 60s SosTapGuard cooldown so rapid repeated 4-press sequences don't spam SOS
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val guardState = SosTapGuard.readState(appCtx)
+        if (SosTapGuard.isInCooldown(guardState, nowElapsed)) {
+            return
+        }
+        SosTapGuard.writeState(appCtx, SosTapGuard.markDispatched(guardState, nowElapsed))
+
+        // Confirm trigger via vibration ONLY after all preconditions pass
+        SosVibrationPatterns.vibrate(appCtx, SosVibrationPatterns.POWER_TRIGGER_CONFIRMED_MS)
 
         // Dispatch directly via SosDispatchService — does NOT require SYSTEM_ALERT_WINDOW.
         val useCountdown = settingsRepository.isSosCountdownEnabledSync()
@@ -269,6 +285,7 @@ class PowerButtonTriggerService : Service() {
     private fun toggleRecordingFromPowerButton(appCtx: Context) {
         RecordingToggleHelper.selfHealIfDead(appCtx)
         if (RecordingToggleHelper.isActivelyRecordingOrStarting()) {
+            SosVibrationPatterns.vibrate(appCtx, SosVibrationPatterns.POWER_TRIGGER_CONFIRMED_MS)
             // Stopping an active recording never requires overlay permission
             RecordingService.stop(appCtx)
             return
@@ -290,7 +307,10 @@ class PowerButtonTriggerService : Service() {
                 )
                 true
             }.getOrDefault(false)
-            if (launched) return
+            if (launched) {
+                SosVibrationPatterns.vibrate(appCtx, SosVibrationPatterns.POWER_TRIGGER_CONFIRMED_MS)
+                return
+            }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -302,13 +322,14 @@ class PowerButtonTriggerService : Service() {
                 }
             )
         } else {
+            SosVibrationPatterns.vibrate(appCtx, SosVibrationPatterns.POWER_TRIGGER_CONFIRMED_MS)
             RecordingToggleHelper.toggle(appCtx)
         }
     }
 
     companion object {
         const val CHANNEL_ID = "acecam_power_trigger_channel"
-        private const val NOTIFICATION_ID = 1003
+        internal const val NOTIFICATION_ID = 1003
         private const val NOTIF_REQUEST_CODE = 4410
 
         const val ACTION_START = "com.acecam.app.service.POWER_TRIGGER_START"

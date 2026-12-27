@@ -16,6 +16,8 @@ data class SmsBurstState(
  *   (e.g., low-battery reminders) can never starve an emergency SOS dispatch.
  * - Reboot-safe: timestamps ahead of the current monotonic clock (after device reboot) are
  *   automatically pruned.
+ * - Supports releasing/refunding reserved parts when the modem confirms a send failure
+ *   (e.g., airplane mode / NoService) so failed attempts never exhaust the quota.
  */
 object SmsBurstGuard {
     const val WINDOW_MS = 60_000L
@@ -61,6 +63,22 @@ object SmsBurstGuard {
         return SmsBurstState(updated) to true
     }
 
+    /**
+     * Refunds up to [partsCount] most-recent reserved entries when the modem rejects an SMS
+     * (e.g., NoService / RadioOff / GenericFailure), preventing failed retries from starving
+     * subsequent attempts once cellular coverage returns.
+     */
+    fun releaseReservation(
+        state: SmsBurstState,
+        partsCount: Int,
+        nowElapsedMs: Long
+    ): SmsBurstState {
+        val active = pruneWindow(state.partTimestampsElapsedMs, nowElapsedMs).sorted()
+        if (partsCount <= 0 || active.isEmpty()) return SmsBurstState(active)
+        val keepCount = (active.size - partsCount).coerceAtLeast(0)
+        return SmsBurstState(active.take(keepCount))
+    }
+
     fun remainingCapacity(
         state: SmsBurstState,
         isSos: Boolean,
@@ -101,6 +119,28 @@ object SmsBurstGuard {
                 writeState(appCtx, next)
             }
             allowed
+        }
+    }
+
+    fun release(context: Context, partsCount: Int) {
+        if (partsCount <= 0) return
+        val appCtx = context.applicationContext
+        val nowElapsedMs = SystemClock.elapsedRealtime()
+        synchronized(lock) {
+            val current = readState(appCtx)
+            val next = releaseReservation(current, partsCount, nowElapsedMs)
+            if (next != current) {
+                writeState(appCtx, next)
+            }
+        }
+    }
+
+    fun msUntilNextSlot(context: Context, partsCount: Int, isSos: Boolean = true): Long {
+        val appCtx = context.applicationContext
+        val nowElapsedMs = SystemClock.elapsedRealtime()
+        return synchronized(lock) {
+            val current = readState(appCtx)
+            msUntilNextSlot(current, partsCount, isSos, nowElapsedMs)
         }
     }
 

@@ -2,7 +2,12 @@ package com.acecam.app
 
 import android.content.pm.ServiceInfo
 import android.os.Build
+import com.acecam.app.battery.BatteryAlertMonitor
+import com.acecam.app.service.PowerButtonTriggerService
+import com.acecam.app.service.RecordingService
 import com.acecam.app.sos.SosDispatchService
+import com.acecam.app.sos.SosNotificationFactory
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,5 +68,46 @@ class PowerTriggerHardeningTest {
     @Test
     fun trampolineFinishHandoffDelay_isBoundedAndNonZero() {
         assertTrue(WidgetTrampolineActivity.FINISH_HANDOFF_DELAY_MS in 100L..300L)
+    }
+
+    @Test
+    fun allAppNotificationIds_areGloballyUnique() {
+        val ids = listOf(
+            RecordingService.NOTIFICATION_ID,
+            SosNotificationFactory.NOTIFICATION_ID,
+            PowerButtonTriggerService.NOTIFICATION_ID,
+            SosNotificationFactory.NOTIFICATION_ID_WA_FALLBACK,
+            BatteryAlertMonitor.NOTIFICATION_ID
+        )
+        assertEquals("Every notification channel/service must have a unique NOTIFICATION_ID", ids.size, ids.toSet().size)
+    }
+
+    @Test
+    fun sosCountdownActivity_manifestEnablesLockscreenCancelUi() {
+        val candidates = listOf(
+            File("src/main/AndroidManifest.xml"),
+            File("app/src/main/AndroidManifest.xml")
+        )
+        val manifest = candidates.firstOrNull { it.exists() }
+            ?: error("AndroidManifest.xml not found")
+        val xml = manifest.readText()
+        val activityBlock = xml.substringAfter("android:name=".sos.SosCountdownActivity"")
+            .substringBefore("/>")
+        assertTrue("SosCountdownActivity must declare showWhenLocked=true", activityBlock.contains("android:showWhenLocked="true""))
+        assertTrue("SosCountdownActivity must declare turnScreenOn=true", activityBlock.contains("android:turnScreenOn="true""))
+    }
+
+    @Test
+    fun ciWorkflow_enforcesKeystoreVerificationAndMainOnlyPublicRelease() {
+        val candidates = listOf(
+            File("../.github/workflows/android-build.yml"),
+            File(".github/workflows/android-build.yml")
+        )
+        val workflow = candidates.firstOrNull { it.exists() }
+            ?: error("android-build.yml not found")
+        val yml = workflow.readText()
+        assertTrue("CI must verify release APK via apksigner", yml.contains("apksigner") && yml.contains("verify"))
+        assertTrue("CI must extract APP_VERSION from Gradle", yml.contains("versionName") && !yml.contains("APP_VERSION: \"1."))
+        assertTrue("CI must not publish public release on release/* workflow_dispatch", !yml.contains("github.event_name == 'workflow_dispatch'"))
     }
 }

@@ -42,6 +42,8 @@ internal class SosLiveLoopRunner(
         var lastSentFix = initialFix
         var lastSentElapsedMs = initialSentElapsedMs
         var refinementsSent = 0
+        var bufferedBest: SosLocationSnapshot? = null
+        var bufferedCapturedElapsedMs = 0L
 
         SosStateHolder.update {
             it.copy(
@@ -73,9 +75,15 @@ internal class SosLiveLoopRunner(
                 }
                 .collect { candidate ->
                     val nowElapsed = SystemClock.elapsedRealtime()
+                    val effectiveCandidate = resolveEffectiveCandidate(
+                        incoming = candidate,
+                        buffered = bufferedBest,
+                        bufferedCapturedElapsedMs = bufferedCapturedElapsedMs,
+                        nowElapsedMs = nowElapsed
+                    )
                     if (SosLocationEvaluator.shouldSendProgressiveImprovement(
                             lastSent = lastSentFix,
-                            candidate = candidate,
+                            candidate = effectiveCandidate,
                             nowElapsedMs = nowElapsed,
                             lastSentElapsedMs = lastSentElapsedMs,
                             refinementsSentInWindow = refinementsSent
@@ -84,26 +92,89 @@ internal class SosLiveLoopRunner(
                         val followUpMessages = buildList {
                             add(
                                 SosMessageBuilder.buildSmsFollowUpGpsMessage(
-                                    latitude = candidate.latitude,
-                                    longitude = candidate.longitude,
+                                    latitude = effectiveCandidate.latitude,
+                                    longitude = effectiveCandidate.longitude,
                                     isArabic = isArabic
                                 )
                             )
                             if (includeMapLink) {
-                                add(SosMessageBuilder.buildSmsMapLinkMessage(candidate.latitude, candidate.longitude))
+                                add(
+                                    SosMessageBuilder.buildSmsMapLinkMessage(
+                                        effectiveCandidate.latitude,
+                                        effectiveCandidate.longitude
+                                    )
+                                )
                             }
                         }
-                        SosSmsSender.sendSosSmsToRecipients(
+                        val sendRes = SosSmsSender.sendSosSmsToRecipients(
                             context = appContext,
                             rawPhones = recipients,
                             messages = followUpMessages
                         )
-                        lastSentFix = candidate
-                        lastSentElapsedMs = SystemClock.elapsedRealtime()
-                        refinementsSent += 1
-                        SosStateHolder.update { it.copy(liveUpdatesSent = refinementsSent) }
+                        if (sendRes.anyConfirmedSent) {
+                            lastSentFix = effectiveCandidate
+                            lastSentElapsedMs = SystemClock.elapsedRealtime()
+                            refinementsSent += 1
+                            bufferedBest = null
+                            bufferedCapturedElapsedMs = 0L
+                            SosStateHolder.update { it.copy(liveUpdatesSent = refinementsSent) }
+                        } else {
+                            onUpdateNotification(
+                                if (isArabic) {
+                                    "تعذّر إرسال تحسين الموقع (تحقق من الشبكة) — سيُعاد المحاولة"
+                                } else {
+                                    "Location refinement SMS failed (check signal) — will retry"
+                                },
+                                false,
+                                true,
+                                false
+                            )
+                        }
+                    } else if (SosLocationEvaluator.canBufferForProgressiveRefinement(
+                            lastSent = lastSentFix,
+                            candidate = candidate,
+                            refinementsSentInWindow = refinementsSent
+                        ) && SosLocationEvaluator.isBetterCandidate(bufferedBest, candidate)
+                    ) {
+                        bufferedBest = candidate
+                        bufferedCapturedElapsedMs = nowElapsed
                     }
                 }
+        }
+        val pending = bufferedBest
+        if (pending != null && isActiveCheck()) {
+            val nowElapsed = SystemClock.elapsedRealtime()
+            val agedPending = ageBufferedSnapshot(pending, bufferedCapturedElapsedMs, nowElapsed)
+            if (SosLocationEvaluator.shouldSendProgressiveImprovement(
+                    lastSent = lastSentFix,
+                    candidate = agedPending,
+                    nowElapsedMs = nowElapsed,
+                    lastSentElapsedMs = lastSentElapsedMs,
+                    refinementsSentInWindow = refinementsSent
+                )
+            ) {
+                val followUpMessages = buildList {
+                    add(
+                        SosMessageBuilder.buildSmsFollowUpGpsMessage(
+                            latitude = agedPending.latitude,
+                            longitude = agedPending.longitude,
+                            isArabic = isArabic
+                        )
+                    )
+                    if (includeMapLink) {
+                        add(SosMessageBuilder.buildSmsMapLinkMessage(agedPending.latitude, agedPending.longitude))
+                    }
+                }
+                val sendRes = SosSmsSender.sendSosSmsToRecipients(
+                    context = appContext,
+                    rawPhones = recipients,
+                    messages = followUpMessages
+                )
+                if (sendRes.anyConfirmedSent) {
+                    refinementsSent += 1
+                    SosStateHolder.update { it.copy(liveUpdatesSent = refinementsSent) }
+                }
+            }
         }
     }
 
@@ -115,14 +186,15 @@ internal class SosLiveLoopRunner(
         includeMapLink: Boolean,
         isArabic: Boolean
     ) {
-        onAcquireWakeLock(SosDispatchService.computeWakeLockTimeoutMs(duration))
+        onAcquireWakeLock(SosDispatchService.ACTIVE_TICK_WAKELOCK_MS)
 
         val intervalMs = duration.intervalMinutes * 60_000L
         val totalDurationMs = duration.minutes * 60_000L
         val endsAtElapsedMs = SystemClock.elapsedRealtime() + totalDurationMs
         val endsAtWallMs = System.currentTimeMillis() + totalDurationMs
         val useDutyCycling = SosDispatchService.shouldDutyCycleWakeLock(duration)
-        var updatesSent = 0
+        var periodicUpdatesSent = 0
+        var totalRefinementsSent = 0
         var lastSentFix = initialFix
         var lastSentElapsedMs = initialSentElapsedMs
 
@@ -155,66 +227,99 @@ internal class SosLiveLoopRunner(
             // so total SMS stays safely below Android's 30 SMS / 30 min system rate limit.
             var refinementsInWindow = if (recipients.size > 1) 1 else 0
 
-            // Between scheduled ticks: if we don't yet have a pinpoint (<=12m) fix, continuously
-            // refine GPS for up to 2 minutes (or until pinpoint lock is sent), then let GPS sleep.
-            val needsProgressiveRefinement = lastSentFix == null || !SosLocationEvaluator.isPinpoint(lastSentFix)
+            // Between scheduled ticks: only open the 2-minute continuous refinement stream when the
+            // last sent fix is missing or not yet <=20m GNSS/fused (avoids burning battery when already accurate).
+            val needsProgressiveRefinement =
+                lastSentFix == null || !SosLocationEvaluator.isImmediatelyUsable(lastSentFix)
             val windowRemainingMs = (nextTickTargetElapsedMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
             if (needsProgressiveRefinement && windowRemainingMs > 10_000L) {
                 val refineBudgetMs = minOf(windowRemainingMs - 5_000L, LIVE_REFINEMENT_WINDOW_MS)
+                var bufferedBest: SosLocationSnapshot? = null
+                var bufferedCapturedElapsedMs = 0L
                 withTimeoutOrNull(refineBudgetMs) {
                     locationProvider.streamLocationUpdates(minTimeMs = 2_500L)
                         .transformWhile { candidate ->
                             emit(candidate)
                             isActiveCheck() &&
-                                (lastSentFix?.let { !SosLocationEvaluator.isPinpoint(it) } ?: true)
+                                (lastSentFix?.let { !SosLocationEvaluator.isImmediatelyUsable(it) } ?: true)
                         }
                         .collect { candidate ->
                             val nowElapsed = SystemClock.elapsedRealtime()
+                            val effectiveCandidate = resolveEffectiveCandidate(
+                                incoming = candidate,
+                                buffered = bufferedBest,
+                                bufferedCapturedElapsedMs = bufferedCapturedElapsedMs,
+                                nowElapsedMs = nowElapsed
+                            )
                             if (SosLocationEvaluator.shouldSendProgressiveImprovement(
                                     lastSent = lastSentFix,
-                                    candidate = candidate,
+                                    candidate = effectiveCandidate,
                                     nowElapsedMs = nowElapsed,
                                     lastSentElapsedMs = lastSentElapsedMs,
                                     refinementsSentInWindow = refinementsInWindow
                                 )
                             ) {
-                                updatesSent += 1
-                                refinementsInWindow += 1
                                 val refinedMessages = buildList {
                                     add(
                                         SosMessageBuilder.buildSmsFollowUpGpsMessage(
-                                            latitude = candidate.latitude,
-                                            longitude = candidate.longitude,
+                                            latitude = effectiveCandidate.latitude,
+                                            longitude = effectiveCandidate.longitude,
                                             isArabic = isArabic
                                         )
                                     )
                                     if (includeMapLink) {
                                         add(
                                             SosMessageBuilder.buildSmsMapLinkMessage(
-                                                candidate.latitude,
-                                                candidate.longitude
+                                                effectiveCandidate.latitude,
+                                                effectiveCandidate.longitude
                                             )
                                         )
                                     }
                                 }
-                                SosSmsSender.sendSosSmsToRecipients(
+                                val sendRes = SosSmsSender.sendSosSmsToRecipients(
                                     context = appContext,
                                     rawPhones = recipients,
                                     messages = refinedMessages
                                 )
-                                lastSentFix = candidate
-                                lastSentElapsedMs = SystemClock.elapsedRealtime()
-                                SosStateHolder.update { it.copy(liveUpdatesSent = updatesSent) }
-                                onUpdateNotification(
-                                    if (isArabic) {
-                                        "SOS Live نشط • تم إرسال $updatesSent تحديثات موقع"
-                                    } else {
-                                        "SOS Live active • $updatesSent location updates sent"
-                                    },
-                                    false,
-                                    true,
-                                    true
-                                )
+                                if (sendRes.anyConfirmedSent) {
+                                    refinementsInWindow += 1
+                                    totalRefinementsSent += 1
+                                    lastSentFix = effectiveCandidate
+                                    lastSentElapsedMs = SystemClock.elapsedRealtime()
+                                    bufferedBest = null
+                                    bufferedCapturedElapsedMs = 0L
+                                    val totalSent = periodicUpdatesSent + totalRefinementsSent
+                                    SosStateHolder.update { it.copy(liveUpdatesSent = totalSent) }
+                                    onUpdateNotification(
+                                        if (isArabic) {
+                                            "SOS Live نشط • تم إرسال $totalSent تحديثات موقع"
+                                        } else {
+                                            "SOS Live active • $totalSent location updates sent"
+                                        },
+                                        false,
+                                        true,
+                                        true
+                                    )
+                                } else {
+                                    onUpdateNotification(
+                                        if (isArabic) {
+                                            "SOS Live نشط • تعذّر إرسال التحديث (تحقق من الشبكة)"
+                                        } else {
+                                            "SOS Live active • update SMS failed (check signal)"
+                                        },
+                                        false,
+                                        true,
+                                        true
+                                    )
+                                }
+                            } else if (SosLocationEvaluator.canBufferForProgressiveRefinement(
+                                    lastSent = lastSentFix,
+                                    candidate = candidate,
+                                    refinementsSentInWindow = refinementsInWindow
+                                ) && SosLocationEvaluator.isBetterCandidate(bufferedBest, candidate)
+                            ) {
+                                bufferedBest = candidate
+                                bufferedCapturedElapsedMs = nowElapsed
                             }
                         }
                 }
@@ -226,17 +331,19 @@ internal class SosLiveLoopRunner(
             }
             if (!isActiveCheck() || SystemClock.elapsedRealtime() > endsAtElapsedMs + 5_000L) break
 
+            onAcquireWakeLock(SosDispatchService.ACTIVE_TICK_WAKELOCK_MS)
+
             // Scheduled SOS Live tick: grab fresh accurate GPS (targeting <=20m, max 15s)
             val fix = locationProvider.fetchQuickLocation(timeoutMs = 15_000L).snapshot
                 ?: locationProvider.getBestAvailableOrCached()
-            if (fix != null) {
-                updatesSent += 1
+            if (SosLocationEvaluator.shouldSendScheduledLiveTick(lastSentFix, fix) && fix != null) {
+                val nextUpdateNumber = periodicUpdatesSent + 1
                 val liveMessages = buildList {
                     add(
                         SosMessageBuilder.buildSmsLiveUpdateMessage(
                             latitude = fix.latitude,
                             longitude = fix.longitude,
-                            updateNumber = updatesSent,
+                            updateNumber = nextUpdateNumber,
                             isArabic = isArabic
                         )
                     )
@@ -244,25 +351,64 @@ internal class SosLiveLoopRunner(
                         add(SosMessageBuilder.buildSmsMapLinkMessage(fix.latitude, fix.longitude))
                     }
                 }
-                SosSmsSender.sendSosSmsToRecipients(
+                val sendRes = SosSmsSender.sendSosSmsToRecipients(
                     context = appContext,
                     rawPhones = recipients,
                     messages = liveMessages
                 )
-                lastSentFix = fix
-                lastSentElapsedMs = SystemClock.elapsedRealtime()
-                SosStateHolder.update { it.copy(liveUpdatesSent = updatesSent) }
-                onUpdateNotification(
-                    if (isArabic) {
-                        "SOS Live نشط • تم إرسال $updatesSent تحديثات موقع"
-                    } else {
-                        "SOS Live active • $updatesSent location updates sent"
-                    },
-                    false,
-                    true,
-                    true
-                )
+                if (sendRes.anyConfirmedSent) {
+                    periodicUpdatesSent = nextUpdateNumber
+                    lastSentFix = fix
+                    lastSentElapsedMs = SystemClock.elapsedRealtime()
+                    val totalSent = periodicUpdatesSent + totalRefinementsSent
+                    SosStateHolder.update { it.copy(liveUpdatesSent = totalSent) }
+                    onUpdateNotification(
+                        if (isArabic) {
+                            "SOS Live نشط • تم إرسال $totalSent تحديثات موقع"
+                        } else {
+                            "SOS Live active • $totalSent location updates sent"
+                        },
+                        false,
+                        true,
+                        true
+                    )
+                } else {
+                    onUpdateNotification(
+                        if (isArabic) {
+                            "SOS Live نشط • فشل إرسال التحديث #$nextUpdateNumber (لا توجد شبكة)"
+                        } else {
+                            "SOS Live active • update #$nextUpdateNumber failed (no signal)"
+                        },
+                        false,
+                        true,
+                        true
+                    )
+                }
             }
+        }
+    }
+
+    private fun ageBufferedSnapshot(
+        buffered: SosLocationSnapshot,
+        capturedElapsedMs: Long,
+        nowElapsedMs: Long
+    ): SosLocationSnapshot {
+        val extraAgeMs = (nowElapsedMs - capturedElapsedMs).coerceAtLeast(0L)
+        return buffered.copy(ageMs = buffered.ageMs + extraAgeMs)
+    }
+
+    private fun resolveEffectiveCandidate(
+        incoming: SosLocationSnapshot,
+        buffered: SosLocationSnapshot?,
+        bufferedCapturedElapsedMs: Long,
+        nowElapsedMs: Long
+    ): SosLocationSnapshot {
+        if (buffered == null) return incoming
+        val agedBuffered = ageBufferedSnapshot(buffered, bufferedCapturedElapsedMs, nowElapsedMs)
+        return if (SosLocationEvaluator.isBetterCandidate(incoming, agedBuffered)) {
+            agedBuffered
+        } else {
+            incoming
         }
     }
 

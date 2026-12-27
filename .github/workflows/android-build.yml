@@ -14,10 +14,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION: "1.4.2"
+      EXPECTED_CERT_SHA256: "1712d5669d437285b26e5733a1dd055baa8c324c4b292fa2e1ec4e84e2e59ad4"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract APP_VERSION from Gradle
+        run: |
+          APP_VERSION=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::Failed to extract versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
+          echo "Resolved APP_VERSION=${APP_VERSION}"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -35,19 +45,33 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ACECAM_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > /tmp/acecam-release.jks
-            echo "ACECAM_KEYSTORE_PATH=/tmp/acecam-release.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::ACECAM_KEYSTORE_BASE64 not configured; falling back to debug signing"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ACECAM_KEYSTORE_BASE64 secret is missing! Refusing to build with a debug key."
+            exit 1
           fi
+          echo "$KEYSTORE_B64" | base64 --decode > /tmp/acecam-release.jks
+          echo "ACECAM_KEYSTORE_PATH=/tmp/acecam-release.jks" >> "$GITHUB_ENV"
 
-      - name: Build Signed Universal Release APK
+      - name: Run Release Lint & Build Signed Universal Release APK
         env:
           ACECAM_KEYSTORE_PASSWORD: ${{ secrets.ACECAM_KEYSTORE_PASSWORD }}
           ACECAM_KEY_ALIAS: ${{ secrets.ACECAM_KEY_ALIAS }}
           ACECAM_KEY_PASSWORD: ${{ secrets.ACECAM_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew lintRelease assembleRelease --no-daemon
+
+      - name: Verify Release APK Signature & Certificate Fingerprint
+        run: |
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in Android SDK build-tools!"
+            exit 1
+          fi
+          VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk)
+          echo "$VERIFY_OUT"
+          if ! echo "$VERIFY_OUT" | grep -qi "$EXPECTED_CERT_SHA256"; then
+            echo "::error::Release APK certificate SHA-256 does not match expected permanent keystore!"
+            exit 1
+          fi
 
       - name: Verify Zero Network Permissions in Release APK
         run: |
@@ -63,8 +87,8 @@ jobs:
         if: always()
         run: rm -f /tmp/acecam-release.jks
 
-      - name: Upload Preview APK Artifact (release/* branches)
-        if: github.ref != 'refs/heads/main' && github.event_name != 'workflow_dispatch'
+      - name: Upload Preview APK Artifact (non-main branches)
+        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: AceCam-v${{ env.APP_VERSION }}-preview-apk
@@ -72,7 +96,7 @@ jobs:
           retention-days: 14
 
       - name: Publish Universal APK & SHA256SUMS to GitHub Release
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -81,41 +105,44 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
           sha256sum "$APK_NAME" > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          cat <<'EOF' > release-notes.md
+          cat <<EOF > release-notes.md
           <div dir="rtl">
 
-          ### AceCam v1.4.2 — تأمين تشغيل الاستغاثة والتصوير بزر الباور على أندرويد 14–16
+          ### AceCam ${TAG} — ترقية دقة GPS وموثوقية الاستغاثة وأمان التحديث
 
-          تحديث صيانة وتأمين يرفع موثوقية **اختصار زر الباور (4 ضغطات)** في الخلفية الباردة وعلى الأجهزة الأبطأ، مع توضيح إيقاع الضغط المثالي — مع الحفاظ على `0%` صلاحيات إنترنت.
+          تحديث شامل يعالج جميع نتائج المراجعة الهندسية لرفع دقة تحديد الموقع داخل المباني وخارجها، وموثوقية رسائل الاستغاثة والتتبع الحي والبطارية، وتجربة زر الباور فوق شاشة القفل — مع الحفاظ على `0%` صلاحيات إنترنت.
 
-          **ما الجديد في v1.4.2:**
-          - **حماية تشغيل الاستغاثة (SOS) في الخلفية الباردة (أندرويد 14–16):** إضافة Fallback تلقائي إلى `SHORT_SERVICE` في `SosDispatchService` إذا رفض النظام نوع `LOCATION` من الخلفية، لضمان إرسال رسائل SMS بدون انهيار صامت.
-          - **إغلاق سباق بدء الكاميرا في `WidgetTrampolineActivity`:** تأخير إغلاق النشاط الشفاف `150ms` بشكل غير محسوس لإعطاء `RecordingService` وقتاً كافياً لبدء الكاميرا بموثوقية على جميع الأجهزة.
-          - **توضيح إيقاع الضغط في الإعدادات:** تحديث الإرشادات العربية والإنجليزية لشرح الإيقاع المتوسط للضغطات (حوالي ضغطة كل ثانية) لتجنب التباس الضغطات الخاطفة.
-          - **دعم بناء Preview APK على فروع `release/*`:** يبني GitHub Actions نسخة معاينة تلقائياً للفحص على الهاتف قبل الدمج في `main`.
+          **أبرز التحسينات في ${TAG}:**
+          - **دقة GPS أعلى على أندرويد 12–16:** تفعيل `QUALITY_HIGH_ACCURACY` لـ `FUSED_PROVIDER`، تمييز مزود الموقع ومنع قراءات الشبكة/Wi-Fi المزاحة من إجهاض تثبيت الـ GPS، وحماية كاش الموقع الدقيق وتخزين أفضل مرشح أثناء نافذة التباعد.
+          - **موثوقية إرسال SMS و`SOS Live` والبطارية:** التحقق الفعلي من نتيجة إرسال SMS قبل تحديث الحالة أو العدادات، تمييز انتهاء مهلة المودم (`TimedOut`) عن الإرسال المؤكد، استرداد حصة `SmsBurstGuard` عند فشل الشبكة، منع تكرار الكاش في نبضات `SOS Live`، ومعالجة قيود `SHORT_SERVICE` و`WakeLock`.
+          - **تجربة شاشة القفل وزر الباور والإشعارات:** حل تصادم معرف الإشعار `1003`، إظهار شاشة إلغاء الاستغاثة (`SosCountdownActivity`) فوق شاشة القفل، منع الاهتزاز المضلل عند غياب رقم طوارئ، وربط التفعيل بفترة التهدئة المشتركة.
+          - **حصانة التوقيع والتحديث:** منع السقوط الصامت لتوقيع `debug`، التحقق الآلي ببصمة الشهادة عبر `apksigner verify`، واستخراج رقم الإصدار تلقائياً من Gradle.
 
-          حمّل ملف **`AceCam-v1.4.2-universal.apk`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
+          حمّل ملف **`${APK_NAME}`** من **`Assets`** بالأسفل مباشرةً — أو اقرأ [التعريف الكامل بالتطبيق](https://github.com/MJo1995/Acecam#readme).
 
           </div>
 
           ---
 
-          ### AceCam v1.4.2 — Power Button Background Hardening & UX Clarity
+          ### AceCam ${TAG} — High-Accuracy GNSS, SOS Reliability & Signing Hardening
 
-          A focused reliability hardening update for the **4-press Power Button** shortcut in cold background states on Android 14–16, plus clearer pressing-rhythm guidance — still 100% offline with zero `INTERNET` permissions.
+          A comprehensive hardening release fixing indoor/outdoor GPS accuracy, SMS & `SOS Live` delivery honesty, lockscreen cancellation UX, notification isolation, and release signing verification — still 100% offline with zero `INTERNET` permissions.
 
-          **Fixes in v1.4.2:**
-          - **Cold-Background SOS Fallback (Android 14–16):** `SosDispatchService` now falls back automatically from `FOREGROUND_SERVICE_TYPE_LOCATION` to `FOREGROUND_SERVICE_TYPE_SHORT_SERVICE` if the OS rejects while-in-use location promotion from background, ensuring SMS dispatch completes reliably.
-          - **Eliminated Camera Trampoline Finish Race:** `WidgetTrampolineActivity` now defers its invisible `1x1` finish by `150ms` (with safe cleanup in `onDestroy()`) so `RecordingService.onStartCommand()` consistently promotes to `FOREGROUND_SERVICE_TYPE_CAMERA` on slower devices.
-          - **Clearer Power-Press Rhythm Guidance:** Updated Arabic and English Power Button settings notes to explain the steady ~1 press/sec rhythm so the screen completes each off/on toggle.
-          - **CI Preview APKs on `release/*` Branches:** GitHub Actions now runs lint, unit tests, zero-network verification, and uploads a preview APK artifact on `release/*` branches while reserving public GitHub Releases for `main`.
+          **Highlights in ${TAG}:**
+          - **Higher GPS Accuracy (Android 12–16):** Uses `LocationRequest.QUALITY_HIGH_ACCURACY` on API 31+, tracks location provider trust so optimistic Wi-Fi/network fixes never abort real GNSS acquisition, protects accurate cached fixes, and buffers sharp candidates during spacing windows.
+          - **Honest SMS, `SOS Live` & Battery Delivery:** Verifies actual SMS delivery before advancing counters/state, distinguishes modem `TimedOut` from confirmed `Sent`, refunds `SmsBurstGuard` quota on confirmed modem failures, deduplicates stale cached live ticks, handles `SHORT_SERVICE` restrictions cleanly, and bounds per-tick `WakeLock`.
+          - **Lockscreen UX, Power Button & Notification Isolation:** Fixed the `NOTIFICATION_ID = 1003` collision, enabled `showWhenLocked` + `turnScreenOn` on `SosCountdownActivity`, validated emergency contacts & shared `SosTapGuard` cooldown before vibrating, and added `PowerButtonTriggerService` recovery in `AceCamApp`.
+          - **Release Signing & CI Hardening:** Removed silent debug-signing fallback, added `apksigner verify` certificate fingerprint verification, extracted `APP_VERSION` directly from Gradle, added `lintRelease`, and restricted public GitHub Releases strictly to `main`/`v*` tags.
 
-          Download **`AceCam-v1.4.2-universal.apk`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
+          Download **`${APK_NAME}`** under **Assets** below or read the [overview](https://github.com/MJo1995/Acecam#english-version).
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_NAME" SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "AceCam ${TAG}" --notes-file release-notes.md --latest
           else
-            gh release create "$TAG" "$APK_NAME" SHA256SUMS.txt               --title "AceCam ${TAG}"               --notes-file release-notes.md               --latest
+            gh release create "$TAG" "$APK_NAME" SHA256SUMS.txt \
+              --title "AceCam ${TAG}" \
+              --notes-file release-notes.md \
+              --latest
           fi

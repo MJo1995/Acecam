@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 sealed class SmsSendResult {
     data object Sent : SmsSendResult()
+    data object TimedOut : SmsSendResult()
     data object PermissionMissing : SmsSendResult()
     data object InvalidPhone : SmsSendResult()
     data object NoDefaultSim : SmsSendResult()
@@ -30,14 +31,27 @@ sealed class SmsSendResult {
 
 data class SmsSequenceResult(
     val primaryResult: SmsSendResult,
-    val results: List<SmsSendResult>
+    val results: List<SmsSendResult>,
+    val expectedTotal: Int = results.size
 ) {
     val isPrimarySent: Boolean get() = primaryResult is SmsSendResult.Sent
+    val sentCount: Int get() = results.count { it is SmsSendResult.Sent }
+    val timedOutCount: Int get() = results.count { it is SmsSendResult.TimedOut }
+    val failedCount: Int get() = results.count {
+        it !is SmsSendResult.Sent && it !is SmsSendResult.TimedOut
+    }
+    val anyConfirmedSent: Boolean get() = sentCount > 0
+    val anySubmittedOrSent: Boolean get() = sentCount > 0 || timedOutCount > 0
+    val isCompleteSuccess: Boolean get() = expectedTotal > 0 && sentCount == expectedTotal
+    val isPartialSuccess: Boolean get() =
+        anyConfirmedSent && (failedCount > 0 || sentCount < expectedTotal)
 }
 
 /**
  * Dual-SIM aware, verified background SMS dispatcher with:
- * - Real modem `sentIntent` confirmation (detects Dual-SIM `noDefault`, `NO_SERVICE`, carrier errors)
+ * - Real modem `sentIntent` confirmation (detects Dual-SIM `noDefault`, `NO_SERVICE`, carrier errors,
+ *   and distinguishes modem ACK timeouts from confirmed delivery)
+ * - Automatic `SmsBurstGuard` quota refund on confirmed modem failures
  * - Safe `divideMessage` fallback against OEM `SecurityException` bugs
  * - Ordered carrier-safe multi-step dispatch: URL-free SMS #1 (user SOS), then SMS #2 (GPS + Maps guide),
  *   and optional SMS #3 (pure-ASCII map link) with 3s spacing
@@ -45,6 +59,7 @@ data class SmsSequenceResult(
 object SosSmsSender {
 
     const val DEFAULT_SEQUENCE_DELAY_MS = 3_000L
+    private const val MAX_SOS_BURST_WAIT_MS = 5_000L
 
     private val requestCounter = AtomicInteger(1000)
 
@@ -76,6 +91,8 @@ object SosSmsSender {
 
     /**
      * Sends an SMS and awaits the modem/SMSC `sentIntent` callback up to [timeoutMs].
+     * Returns [SmsSendResult.TimedOut] if the modem does not ACK within [timeoutMs], and refunds
+     * `SmsBurstGuard` quota if the modem confirms a failure.
      */
     suspend fun sendSmsVerified(
         context: Context,
@@ -94,7 +111,16 @@ object SosSmsSender {
             ?: return SmsSendResult.Failed("SMS service unavailable")
         val parts = safeDivideMessage(smsManager, message)
         if (parts.isEmpty()) return SmsSendResult.Failed("Empty message parts")
-        if (!SmsBurstGuard.tryAcquire(appCtx, parts.size, isSos = isSos)) {
+
+        var acquired = SmsBurstGuard.tryAcquire(appCtx, parts.size, isSos = isSos)
+        if (!acquired && isSos) {
+            val waitMs = SmsBurstGuard.msUntilNextSlot(appCtx, parts.size, isSos = true)
+            if (waitMs in 1L..MAX_SOS_BURST_WAIT_MS) {
+                delay(waitMs)
+                acquired = SmsBurstGuard.tryAcquire(appCtx, parts.size, isSos = true)
+            }
+        }
+        if (!acquired) {
             return SmsSendResult.Failed("SMS_BURST_LIMIT")
         }
 
@@ -116,7 +142,7 @@ object SosSmsSender {
             }
         }
 
-        return try {
+        val outcome: SmsSendResult = try {
             ContextCompat.registerReceiver(
                 appCtx,
                 receiver,
@@ -141,15 +167,16 @@ object SosSmsSender {
                     val sentIntent = Intent(action)
                         .setPackage(appCtx.packageName)
                         .putExtra("part_index", index)
-                    val partReqCode = sendId * 10 + index
+                    val partReqCode = sendId * 100 + index
                     sentIntents.add(PendingIntent.getBroadcast(appCtx, partReqCode, sentIntent, flags))
                 }
                 smsManager.sendMultipartTextMessage(phone, null, parts, sentIntents, null)
             }
 
-            // If modem takes > timeoutMs to ACK, assume submitted so SOS flow never stalls indefinitely
-            withTimeoutOrNull(timeoutMs) { completion.await() } ?: SmsSendResult.Sent
+            // Distinguish modem ACK timeout from confirmed Sent so callers report status honestly
+            withTimeoutOrNull(timeoutMs) { completion.await() } ?: SmsSendResult.TimedOut
         } catch (ce: CancellationException) {
+            SmsBurstGuard.release(appCtx, parts.size)
             throw ce
         } catch (_: SecurityException) {
             SmsSendResult.PermissionMissing
@@ -158,11 +185,17 @@ object SosSmsSender {
         } finally {
             runCatching { appCtx.unregisterReceiver(receiver) }
         }
+
+        // Refund quota when the modem confirms a failure so failed retries don't starve later sends
+        if (outcome !is SmsSendResult.Sent && outcome !is SmsSendResult.TimedOut) {
+            SmsBurstGuard.release(appCtx, parts.size)
+        }
+        return outcome
     }
 
     /**
      * Sends an ordered sequence of independent single-part SMS messages with a carrier-safe
-     * delay between each message (default 2.5s):
+     * delay between each message:
      * - SMS #1: User's URL-free SOS message (<= 70 chars)
      * - SMS #2: Self-explanatory GPS coordinates + Google Maps paste guide (when GPS available)
      * - SMS #3 (optional): Pure-ASCII Google Maps link (only when smsIncludeMapLink == true)
@@ -177,22 +210,41 @@ object SosSmsSender {
         val nonBlank = messages.map { it.trim() }.filter { it.isNotEmpty() }
         if (nonBlank.isEmpty()) {
             val emptyFailure = SmsSendResult.Failed("Empty message")
-            return SmsSequenceResult(primaryResult = emptyFailure, results = listOf(emptyFailure))
+            return SmsSequenceResult(
+                primaryResult = emptyFailure,
+                results = listOf(emptyFailure),
+                expectedTotal = 1
+            )
         }
 
         val results = ArrayList<SmsSendResult>(nonBlank.size)
         val firstRes = sendSmsVerified(context, rawPhone, nonBlank[0], isSos = isSos)
         results.add(firstRes)
-        if (firstRes !is SmsSendResult.Sent || nonBlank.size == 1) {
-            return SmsSequenceResult(primaryResult = firstRes, results = results)
+        val canProceed = firstRes is SmsSendResult.Sent || firstRes is SmsSendResult.TimedOut
+        if (!canProceed || nonBlank.size == 1) {
+            return SmsSequenceResult(
+                primaryResult = firstRes,
+                results = results,
+                expectedTotal = nonBlank.size
+            )
         }
 
         for (index in 1 until nonBlank.size) {
             delay(delayBetweenMs)
             val nextRes = sendSmsVerified(context, rawPhone, nonBlank[index], isSos = isSos)
             results.add(nextRes)
+            if (nextRes is SmsSendResult.PermissionMissing ||
+                nextRes is SmsSendResult.NoDefaultSim ||
+                nextRes is SmsSendResult.NoService
+            ) {
+                break
+            }
         }
-        return SmsSequenceResult(primaryResult = firstRes, results = results)
+        return SmsSequenceResult(
+            primaryResult = firstRes,
+            results = results,
+            expectedTotal = nonBlank.size
+        )
     }
 
     /**
@@ -210,7 +262,11 @@ object SosSmsSender {
         val recipients = SosPhoneFormatter.resolveDistinctPhones(*rawPhones.toTypedArray())
         if (recipients.isEmpty()) {
             val invalid = SmsSendResult.InvalidPhone
-            return SmsSequenceResult(primaryResult = invalid, results = listOf(invalid))
+            return SmsSequenceResult(
+                primaryResult = invalid,
+                results = listOf(invalid),
+                expectedTotal = 1
+            )
         }
         if (recipients.size == 1) {
             return sendSosSmsSequence(context, recipients[0], messages, delayBetweenMs, isSos = isSos)
@@ -219,19 +275,25 @@ object SosSmsSender {
         val nonBlank = messages.map { it.trim() }.filter { it.isNotEmpty() }
         if (nonBlank.isEmpty()) {
             val emptyFailure = SmsSendResult.Failed("Empty message")
-            return SmsSequenceResult(primaryResult = emptyFailure, results = listOf(emptyFailure))
+            return SmsSequenceResult(
+                primaryResult = emptyFailure,
+                results = listOf(emptyFailure),
+                expectedTotal = 1
+            )
         }
 
         // With 2 contacts, 1.5s between different recipients still guarantees >= 3.0s between
         // consecutive messages to the SAME recipient (0s P1, 1.5s P2, 3.0s P1, 4.5s P2).
         val stepDelayMs = (delayBetweenMs / recipients.size).coerceAtLeast(1_500L)
-        val results = ArrayList<SmsSendResult>(nonBlank.size * recipients.size)
+        val expectedTotal = nonBlank.size * recipients.size
+        val results = ArrayList<SmsSendResult>(expectedTotal)
         var firstSuccess: SmsSendResult? = null
+        var firstTimedOut: SmsSendResult? = null
         var firstFailure: SmsSendResult? = null
         var isFirstTransmission = true
 
         for (msg in nonBlank) {
-            var anySentThisStep = false
+            var anyProgressedThisStep = false
             for (phone in recipients) {
                 if (!isFirstTransmission) {
                     delay(stepDelayMs)
@@ -239,28 +301,40 @@ object SosSmsSender {
                 isFirstTransmission = false
                 val res = sendSmsVerified(context, phone, msg, isSos = isSos)
                 results.add(res)
-                if (res is SmsSendResult.Sent) {
-                    anySentThisStep = true
-                    if (firstSuccess == null) firstSuccess = res
-                } else if (firstFailure == null) {
-                    firstFailure = res
+                when (res) {
+                    is SmsSendResult.Sent -> {
+                        anyProgressedThisStep = true
+                        if (firstSuccess == null) firstSuccess = res
+                    }
+                    is SmsSendResult.TimedOut -> {
+                        anyProgressedThisStep = true
+                        if (firstTimedOut == null) firstTimedOut = res
+                    }
+                    else -> {
+                        if (firstFailure == null) firstFailure = res
+                    }
                 }
                 // Stop early on modem-level blockers (no permission / no default SIM / airplane mode)
                 if (res is SmsSendResult.PermissionMissing ||
                     res is SmsSendResult.NoDefaultSim ||
                     res is SmsSendResult.NoService
                 ) {
-                    return SmsSequenceResult(primaryResult = firstSuccess ?: res, results = results)
+                    return SmsSequenceResult(
+                        primaryResult = firstSuccess ?: firstTimedOut ?: res,
+                        results = results,
+                        expectedTotal = expectedTotal
+                    )
                 }
             }
-            if (!anySentThisStep) {
+            if (!anyProgressedThisStep) {
                 break
             }
         }
 
         return SmsSequenceResult(
-            primaryResult = firstSuccess ?: firstFailure ?: SmsSendResult.Failed("Unknown error"),
-            results = results
+            primaryResult = firstSuccess ?: firstTimedOut ?: firstFailure ?: SmsSendResult.Failed("Unknown error"),
+            results = results,
+            expectedTotal = expectedTotal
         )
     }
 
