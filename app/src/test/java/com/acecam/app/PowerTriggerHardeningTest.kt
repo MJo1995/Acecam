@@ -91,10 +91,10 @@ class PowerTriggerHardeningTest {
         val manifest = candidates.firstOrNull { it.exists() }
             ?: error("AndroidManifest.xml not found")
         val xml = manifest.readText()
-        val activityBlock = xml.substringAfter("android:name=".sos.SosCountdownActivity"")
+        val activityBlock = xml.substringAfter("android:name=\".sos.SosCountdownActivity\"")
             .substringBefore("/>")
-        assertTrue("SosCountdownActivity must declare showWhenLocked=true", activityBlock.contains("android:showWhenLocked="true""))
-        assertTrue("SosCountdownActivity must declare turnScreenOn=true", activityBlock.contains("android:turnScreenOn="true""))
+        assertTrue("SosCountdownActivity must declare showWhenLocked=true", activityBlock.contains("android:showWhenLocked=\"true\""))
+        assertTrue("SosCountdownActivity must declare turnScreenOn=true", activityBlock.contains("android:turnScreenOn=\"true\""))
     }
 
     @Test
