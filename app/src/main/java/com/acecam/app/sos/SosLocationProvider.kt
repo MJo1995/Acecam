@@ -115,12 +115,12 @@ class SosLocationProvider(private val context: Context) {
     }
 
     /**
-     * Stage 1: Fast yet accurate location fetch strictly capped at [timeoutMs] (default 6s).
+     * Stage 1: Fast yet accurate location fetch strictly capped at [timeoutMs] (default 10s).
      * Returns immediately (0ms) only if a fresh, high-confidence GNSS fix is already cached;
-     * otherwise listens with QUALITY_HIGH_ACCURACY across active providers without letting
-     * network-only fixes abort GPS early.
+     * otherwise listens with QUALITY_HIGH_ACCURACY across active providers (exiting immediately
+     * in 0–2s once GPS <= 20m or Fused <= 12m arrives) without letting network-only fixes abort GPS early.
      */
-    suspend fun fetchQuickLocation(timeoutMs: Long = 6_000L): QuickLocationResult {
+    suspend fun fetchQuickLocation(timeoutMs: Long = 10_000L): QuickLocationResult {
         if (!hasLocationPermission()) {
             return QuickLocationResult(
                 snapshot = null,

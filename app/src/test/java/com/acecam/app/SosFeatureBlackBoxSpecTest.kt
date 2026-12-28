@@ -737,12 +737,67 @@ class SosFeatureBlackBoxSpecTest {
             assertFalse(idle.isCountdownActive)
             assertEquals(0, idle.countdownRemainingSec)
             assertFalse(idle.isDispatching)
+            assertFalse(idle.keepOverlayVisible)
             assertFalse(idle.isLiveTrackingActive)
             assertEquals(0, idle.liveUpdatesSent)
             assertEquals("Stopped", idle.lastStatusMessage)
         } finally {
             SosStateHolder.resetIdle()
         }
+    }
+
+    @Test
+    fun sosStateHolder_keepOverlayVisibleIsDecoupledFromIsDispatching() {
+        try {
+            // Silent zero-lag mode: dispatching in background with zero Compose overlay
+            SosStateHolder.update {
+                it.copy(
+                    isCountdownActive = false,
+                    isDispatching = true,
+                    keepOverlayVisible = false
+                )
+            }
+            assertTrue(SosStateHolder.state.value.isDispatching)
+            assertFalse(SosStateHolder.state.value.keepOverlayVisible)
+
+            // Overlay kept visible briefly for auto-record or WhatsApp, then dismissed before Stage 1 GPS
+            SosStateHolder.update { it.copy(keepOverlayVisible = true) }
+            assertTrue(SosStateHolder.state.value.keepOverlayVisible)
+            assertTrue(SosStateHolder.state.value.isDispatching)
+
+            SosStateHolder.update { it.copy(keepOverlayVisible = false) }
+            assertFalse(SosStateHolder.state.value.keepOverlayVisible)
+            assertTrue(SosStateHolder.state.value.isDispatching)
+
+            // resetIdle clears both flags cleanly
+            SosStateHolder.update { it.copy(keepOverlayVisible = true) }
+            SosStateHolder.resetIdle("Done")
+            assertFalse(SosStateHolder.state.value.isDispatching)
+            assertFalse(SosStateHolder.state.value.keepOverlayVisible)
+            assertEquals("Done", SosStateHolder.state.value.lastStatusMessage)
+        } finally {
+            SosStateHolder.resetIdle()
+        }
+    }
+
+    @Test
+    fun tapGuard_validationFailureClearsArmedTapsWithoutBurningCooldown() {
+        val t0 = 300_000L
+        val (s1, _) = SosTapGuard.onTap(TapGuardState(), t0)
+        val (s2, out2) = SosTapGuard.onTap(s1, t0 + 400L)
+        assertEquals(TapGuardOutcome.Armed(2, SosTapGuard.REQUIRED_TAPS), out2)
+
+        // On Tap 3/3 when channel validation fails, caller clears armed taps without burning cooldown
+        val (_, out3) = SosTapGuard.onTap(s2, t0 + 800L)
+        assertEquals(TapGuardOutcome.Triggered, out3)
+
+        val clearedWithoutCooldown = s2.copy(tapCount = 0, lastTapElapsedMs = 0L)
+        assertFalse(SosTapGuard.isInCooldown(clearedWithoutCooldown, t0 + 900L))
+        assertFalse(SosTapGuard.isArmedAndValid(clearedWithoutCooldown, t0 + 900L))
+
+        val (retryState, retryOutcome) = SosTapGuard.onTap(clearedWithoutCooldown, t0 + 1_000L)
+        assertEquals(TapGuardOutcome.Armed(1, SosTapGuard.REQUIRED_TAPS), retryOutcome)
+        assertEquals(1, retryState.tapCount)
     }
 
     // =========================================================================

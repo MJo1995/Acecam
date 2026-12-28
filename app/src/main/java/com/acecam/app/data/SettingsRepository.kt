@@ -123,6 +123,19 @@ class SettingsRepository(private val context: Context) {
 
     fun isAutoRecordOnSosEnabledSync(): Boolean = syncPrefs.getBoolean("sos_auto_record", true)
 
+    fun isWhatsAppEnabledSync(): Boolean = syncPrefs.getBoolean("sos_wa_enabled", false)
+
+    fun isAutoSmsEnabledSync(): Boolean = syncPrefs.getBoolean("sos_auto_sms", true)
+
+    fun hasAnySosChannelEnabledSync(): Boolean = isAutoSmsEnabledSync() || isWhatsAppEnabledSync()
+
+    fun syncSosChannelsMirror(autoSmsEnabled: Boolean, whatsAppEnabled: Boolean) {
+        syncPrefs.edit()
+            .putBoolean("sos_auto_sms", autoSmsEnabled)
+            .putBoolean("sos_wa_enabled", whatsAppEnabled)
+            .apply()
+    }
+
     fun isBatteryAlertEnabledSync(): Boolean = syncPrefs.getBoolean("battery_alert_enabled", true)
 
     fun getBatteryAlertThresholdSync(): Int =
@@ -202,6 +215,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setWhatsAppEnabled(enabled: Boolean) {
+        syncPrefs.edit().putBoolean("sos_wa_enabled", enabled).apply()
         context.dataStore.edit { it[KEY_SOS_WA_ENABLED] = enabled }
     }
 
@@ -210,6 +224,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setAutoSmsEnabled(enabled: Boolean) {
+        syncPrefs.edit().putBoolean("sos_auto_sms", enabled).apply()
         context.dataStore.edit { it[KEY_SOS_AUTO_SMS] = enabled }
     }
 

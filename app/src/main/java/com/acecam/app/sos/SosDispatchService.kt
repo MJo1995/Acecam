@@ -151,9 +151,14 @@ class SosDispatchService : Service() {
                 val expectForegroundActivity =
                     intent.getBooleanExtra(EXTRA_ACTIVITY_LAUNCHED, false) ||
                         SosStateHolder.isForegroundSosActivityVisible
+                val autoRecordAlreadyHandled =
+                    intent.getBooleanExtra(EXTRA_AUTO_RECORD_HANDLED, false)
                 activeJob?.cancel()
                 activeJob = serviceScope.launch {
-                    executeSosDispatch(expectForegroundActivity = expectForegroundActivity)
+                    executeSosDispatch(
+                        expectForegroundActivity = expectForegroundActivity,
+                        autoRecordAlreadyHandled = autoRecordAlreadyHandled
+                    )
                 }
                 return START_NOT_STICKY
             }
@@ -249,7 +254,10 @@ class SosDispatchService : Service() {
         }
     }
 
-    private suspend fun executeSosDispatch(expectForegroundActivity: Boolean) {
+    private suspend fun executeSosDispatch(
+        expectForegroundActivity: Boolean,
+        autoRecordAlreadyHandled: Boolean = false
+    ) {
         acquireWakeLock()
 
         val cfg = settingsRepository.sosConfigFlow.first()
@@ -289,11 +297,14 @@ class SosDispatchService : Service() {
             SosTapGuard.markDispatched(SosTapGuard.readState(applicationContext), nowElapsed)
         )
 
+        val needsForegroundOverlay = cfg.whatsAppEnabled ||
+            (!autoRecordAlreadyHandled && cfg.autoRecordOnSos)
         SosStateHolder.update {
             it.copy(
                 isCountdownActive = false,
                 countdownRemainingSec = 0,
                 isDispatching = true,
+                keepOverlayVisible = needsForegroundOverlay,
                 lastStatusMessage = null
             )
         }
@@ -316,49 +327,74 @@ class SosDispatchService : Service() {
         // Optional local-only auto-recording at dispatch confirmation (NEVER sent in SOS messages).
         // Isolated from SOS dispatch so camera permission/hardware errors NEVER interrupt SMS/WhatsApp.
         var autoRecordDispatchedToFg = false
-        val hasCameraPerm = ContextCompat.checkSelfPermission(
-            applicationContext,
-            Manifest.permission.CAMERA
-        ) == PackageManager.PERMISSION_GRANTED
-        val recState = RecordingStateHolder.state.value
-        val recordDecision = EmergencyRecordingCoordinator.onSosDispatchConfirmed(
-            autoRecordOnSos = cfg.autoRecordOnSos,
-            isRecordingServiceAlive = RecordingService.isServiceAlive,
-            isRecording = recState.isRecording,
-            isStarting = recState.isStarting,
-            hasCameraPermission = hasCameraPerm
-        )
-        if (recordDecision == SosAutoRecordDecision.START_LOCAL_RECORDING) {
-            autoRecordDispatchedToFg = SosStateHolder.emitAutoRecordStart()
-            if (!autoRecordDispatchedToFg) {
-                val launchedViaOverlay = if (Settings.canDrawOverlays(applicationContext)) {
-                    runCatching {
-                        startActivity(
-                            Intent(applicationContext, WidgetTrampolineActivity::class.java).apply {
-                                action = WidgetTrampolineActivity.ACTION_START_ONLY
-                                addFlags(
-                                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                                        Intent.FLAG_ACTIVITY_NO_ANIMATION
+        if (!autoRecordAlreadyHandled) {
+            val hasCameraPerm = ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+            val recState = RecordingStateHolder.state.value
+            val recordDecision = EmergencyRecordingCoordinator.onSosDispatchConfirmed(
+                autoRecordOnSos = cfg.autoRecordOnSos,
+                isRecordingServiceAlive = RecordingService.isServiceAlive,
+                isRecording = recState.isRecording,
+                isStarting = recState.isStarting,
+                hasCameraPermission = hasCameraPerm
+            )
+            if (recordDecision == SosAutoRecordDecision.START_LOCAL_RECORDING) {
+                autoRecordDispatchedToFg = SosStateHolder.emitAutoRecordStart()
+                if (!autoRecordDispatchedToFg) {
+                    val launchedViaOverlay = if (Settings.canDrawOverlays(applicationContext)) {
+                        runCatching {
+                            startActivity(
+                                Intent(applicationContext, WidgetTrampolineActivity::class.java).apply {
+                                    action = WidgetTrampolineActivity.ACTION_START_ONLY
+                                    addFlags(
+                                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                                            Intent.FLAG_ACTIVITY_NO_ANIMATION
+                                    )
+                                }
+                            )
+                            true
+                        }.getOrDefault(false)
+                    } else {
+                        false
+                    }
+                    if (!launchedViaOverlay) {
+                        if (isShortServiceRestricted(activeFgsType, Build.VERSION.SDK_INT)) {
+                            // Android 14+ officially forbids a shortService FGS from starting
+                            // any other foreground service (including camera RecordingService).
+                            RecordingStateHolder.update {
+                                it.copy(
+                                    lastMessage = if (isArabic) {
+                                        "يتطلب التصوير التلقائي من الشاشة المقفولة إذن «الظهور فوق التطبيقات»."
+                                    } else {
+                                        "Auto-recording from a locked screen requires 'Display over other apps' permission."
+                                    }
                                 )
                             }
-                        )
-                        true
-                    }.getOrDefault(false)
-                } else {
-                    false
+                        } else {
+                            runCatching { RecordingService.start(applicationContext) }
+                        }
+                    }
                 }
-                if (!launchedViaOverlay) {
-                    runCatching { RecordingService.start(applicationContext) }
+                if (cfg.whatsAppEnabled) {
+                    delay(AUTO_RECORD_WHATSAPP_HANDOFF_MS)
                 }
-            }
-            if (cfg.whatsAppEnabled) {
-                delay(AUTO_RECORD_WHATSAPP_HANDOFF_MS)
             }
         }
 
-        // Stage 1: Fast yet accurate GPS (<= 6s, or 0ms if countdown pre-warmed / fresh GNSS cached)
+        // Dismiss SosCountdownActivity BEFORE Stage 1 GPS (10s) whenever WhatsApp is OFF,
+        // preventing lockscreen Compose lag while keeping isDispatching = true in background.
+        if (!cfg.whatsAppEnabled) {
+            if (autoRecordDispatchedToFg) {
+                delay(150L)
+            }
+            SosStateHolder.update { it.copy(keepOverlayVisible = false) }
+        }
+
+        // Stage 1: Fast yet accurate GPS (<= 10s, or 0–2s if countdown pre-warmed / sharp GNSS lock)
         val quickLocation = if (cfg.includeGps) {
-            locationProvider.fetchQuickLocation(timeoutMs = 6_000L)
+            locationProvider.fetchQuickLocation(timeoutMs = STAGE1_GPS_TIMEOUT_MS)
         } else {
             QuickLocationResult(snapshot = null, isLocationDisabled = false)
         }
@@ -414,13 +450,18 @@ class SosDispatchService : Service() {
             }
         }
 
-        // Brief handoff yield so foreground SosCountdownActivity processes WhatsApp / auto-record before closing
-        if (launchedWhatsAppByFg || autoRecordDispatchedToFg) {
+        // Brief handoff yield so foreground SosCountdownActivity processes WhatsApp before closing
+        if (launchedWhatsAppByFg) {
             delay(150L)
         }
 
-        // Clear isDispatching flag so SosCountdownActivity finishes promptly
-        SosStateHolder.update { it.copy(isDispatching = false) }
+        // Clear both isDispatching and keepOverlayVisible so SosCountdownActivity never stalls
+        SosStateHolder.update {
+            it.copy(
+                isDispatching = false,
+                keepOverlayVisible = false
+            )
+        }
 
         // Priority #1: Automatic Background SMS to all configured contacts (Primary + optional Secondary)
         var smsSequence: SmsSequenceResult? = null
@@ -770,7 +811,7 @@ class SosDispatchService : Service() {
         inForeground = false
 
         val current = SosStateHolder.state.value
-        if (current.isCountdownActive || current.isDispatching || current.isLiveTrackingActive) {
+        if (current.isCountdownActive || current.isDispatching || current.keepOverlayVisible || current.isLiveTrackingActive) {
             SosStateHolder.resetIdle()
             AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
         }
@@ -790,6 +831,7 @@ class SosDispatchService : Service() {
                 activeFgsType == ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
         }
         private const val ALARM_LIVE_WAKEUP_REQUEST_CODE = 4405
+        internal const val STAGE1_GPS_TIMEOUT_MS = 10_000L
         internal const val AUTO_RECORD_WHATSAPP_HANDOFF_MS = 100L
         internal const val DUTY_CYCLE_MIN_INTERVAL_MINUTES = 10
         internal const val DUTY_CYCLE_MIN_SLEEP_MS = 60_000L
@@ -832,6 +874,7 @@ class SosDispatchService : Service() {
         const val ACTION_STOP_LIVE = "com.acecam.app.sos.STOP_LIVE"
         const val ACTION_LIVE_WAKEUP = "com.acecam.app.sos.LIVE_WAKEUP"
         const val EXTRA_ACTIVITY_LAUNCHED = "com.acecam.app.sos.EXTRA_ACTIVITY_LAUNCHED"
+        const val EXTRA_AUTO_RECORD_HANDLED = "com.acecam.app.sos.EXTRA_AUTO_RECORD_HANDLED"
 
         @Volatile
         var isServiceAlive: Boolean = false
@@ -839,7 +882,7 @@ class SosDispatchService : Service() {
 
         fun selfHealIfDead(context: Context): Boolean {
             val st = SosStateHolder.state.value
-            val anyActive = st.isCountdownActive || st.isDispatching || st.isLiveTrackingActive
+            val anyActive = st.isCountdownActive || st.isDispatching || st.keepOverlayVisible || st.isLiveTrackingActive
             if (!isServiceAlive && anyActive) {
                 SosStateHolder.resetIdle()
                 SosTapGuard.clearArmedTaps(context.applicationContext)
@@ -857,8 +900,17 @@ class SosDispatchService : Service() {
             launchService(context, ACTION_START_COUNTDOWN, activityAlreadyLaunched)
         }
 
-        fun dispatchNow(context: Context, activityAlreadyLaunched: Boolean = false) {
-            launchService(context, ACTION_DISPATCH_NOW, activityAlreadyLaunched)
+        fun dispatchNow(
+            context: Context,
+            activityAlreadyLaunched: Boolean = false,
+            autoRecordAlreadyHandled: Boolean = false
+        ) {
+            launchService(
+                context = context,
+                action = ACTION_DISPATCH_NOW,
+                activityAlreadyLaunched = activityAlreadyLaunched,
+                autoRecordAlreadyHandled = autoRecordAlreadyHandled
+            )
         }
 
         fun cancelCountdown(context: Context) {
@@ -886,11 +938,13 @@ class SosDispatchService : Service() {
         private fun launchService(
             context: Context,
             action: String,
-            activityAlreadyLaunched: Boolean
+            activityAlreadyLaunched: Boolean,
+            autoRecordAlreadyHandled: Boolean = false
         ) {
             val intent = Intent(context, SosDispatchService::class.java)
                 .setAction(action)
                 .putExtra(EXTRA_ACTIVITY_LAUNCHED, activityAlreadyLaunched)
+                .putExtra(EXTRA_AUTO_RECORD_HANDLED, autoRecordAlreadyHandled)
             val startedFgs = runCatching {
                 ContextCompat.startForegroundService(context, intent)
                 true

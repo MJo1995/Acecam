@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.acecam.app.service.PowerButtonTriggerMode
+import com.acecam.app.sos.SosLiveDuration
 import com.acecam.app.ui.i18n.LocalAceStrings
 import com.acecam.app.ui.theme.AceColors
 
@@ -149,6 +150,38 @@ internal fun PowerTriggerSubPage(
                         style = MaterialTheme.typography.bodySmall,
                         color = AceColors.TextMuted,
                         lineHeight = 18.sp
+                    )
+                }
+            }
+        } else if (
+            mode == PowerButtonTriggerMode.SOS &&
+            !state.sosConfig.autoRecordOnSos &&
+            state.sosConfig.sosLiveDuration != SosLiveDuration.OFF &&
+            !status.hasOverlayPermission
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = AceColors.Surface,
+                border = BorderStroke(1.dp, AceColors.AmberFlash.copy(alpha = 0.65f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = s.powerTriggerSosLiveOverlayTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AceColors.AmberFlash
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = s.powerTriggerSosLiveOverlayBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AceColors.TextMuted,
+                        lineHeight = 18.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    AmberActionButton(
+                        label = s.powerTriggerOverlayButton,
+                        onClick = actions.onOpenOverlaySettings
                     )
                 }
             }

@@ -19,6 +19,7 @@ import com.acecam.app.widget.AceCamWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AceCamApp : Application() {
@@ -41,6 +42,16 @@ class AceCamApp : Application() {
         SosDispatchService.ensureNotificationChannel(this)
         BatteryAlertMonitor.ensureNotificationChannel(this)
         PowerButtonTriggerService.ensureNotificationChannel(this)
+        // One-time mirror sync for users upgrading from v1.5.0 before opening Settings UI
+        appScope.launch {
+            runCatchingCancellable {
+                val cfg = settingsRepository.sosConfigFlow.first()
+                settingsRepository.syncSosChannelsMirror(
+                    autoSmsEnabled = cfg.autoSmsEnabled,
+                    whatsAppEnabled = cfg.whatsAppEnabled
+                )
+            }
+        }
         val powerTriggerMode = settingsRepository.getPowerButtonTriggerModeSync()
         if (powerTriggerMode != PowerButtonTriggerMode.OFF && !PowerButtonTriggerService.isServiceAlive) {
             runCatching { PowerButtonTriggerService.start(this) }

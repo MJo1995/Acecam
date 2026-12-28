@@ -345,6 +345,8 @@ interface AceStrings {
     val powerTriggerSosAutoRecordTitle: String
     val powerTriggerSosAutoRecordBodyGranted: String
     val powerTriggerSosAutoRecordBodyNeedsOverlay: String
+    val powerTriggerSosLiveOverlayTitle: String
+    val powerTriggerSosLiveOverlayBody: String
     val powerTriggerNoteTitle: String
     val powerTriggerNoteBody: String
 
@@ -531,7 +533,7 @@ object EnglishStrings : AceStrings {
     override val sosAutoRecordLabel = "Auto-Record Local Video on SOS"
     override val sosAutoRecordSubtitle = "Starts private local recording on SOS (never sent in messages)."
     override val sosCountdownToggleLabel = "5-Second Cancel Countdown"
-    override val sosCountdownToggleSubtitle = "Shows a 5s cancel screen after 3 taps on the SOS widget."
+    override val sosCountdownToggleSubtitle = "Shows a 5s cancel screen after 3 taps on the SOS widget or 4 power presses."
     override val sosLiveLabel = "SOS Live GPS Updates (SMS)"
     override val sosLiveSubtitle = "Sends periodic GPS SMS updates up to 8h until you tap Stop."
     override val sosLiveOptionOff = "Off"
@@ -667,8 +669,10 @@ object EnglishStrings : AceStrings {
     override val powerTriggerSosMissingBody = "Add at least one emergency contact in SOS settings so 4 power presses can send alerts."
     override val powerTriggerOpenSosButton = "Open SOS Settings"
     override val powerTriggerSosAutoRecordTitle = "Auto-Record with SOS is Active"
-    override val powerTriggerSosAutoRecordBodyGranted = "4 power presses will trigger SOS and also start local video recording automatically (per your SOS settings)."
-    override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 power presses will send SOS. Allow 'Display over other apps' so auto-recording can also start while the screen is off."
+    override val powerTriggerSosAutoRecordBodyGranted = "4 power presses will trigger SOS and start local video recording automatically. Stopping SOS never stops recording — stop recording from the Record widget or notification to protect evidence."
+    override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 power presses will send the initial SOS SMS. Allow 'Display over other apps' so auto-recording and full SOS Live tracking can also start while the screen is locked."
+    override val powerTriggerSosLiveOverlayTitle = "Display Over Other Apps Recommended for SOS Live"
+    override val powerTriggerSosLiveOverlayBody = "4 power presses will send the initial SOS SMS. Allow 'Display over other apps' so full SOS Live tracking can also run while the screen is locked."
     override val powerTriggerNoteTitle = "Quick Note"
     override val powerTriggerNoteBody = "Press at a steady rhythm (about 1 press per second) rather than ultra-fast clicks so the screen completes each off/on toggle. Disable your phone's 'Double-press power for camera' shortcut if enabled so it doesn't interrupt 4 presses. Uses a lightweight listener that does not run when Off."
 }
@@ -846,7 +850,7 @@ object ArabicStrings : AceStrings {
     override val sosAutoRecordLabel = "بدء تسجيل الفيديو محلياً على الجهاز عند الاستغاثة"
     override val sosAutoRecordSubtitle = "يبدأ تسجيلاً محلياً في خزنتك عند الاستغاثة (لا يُرسل أبداً في الرسائل)."
     override val sosCountdownToggleLabel = "عدّ تنازلي 5 ثوانٍ مع زر إلغاء"
-    override val sosCountdownToggleSubtitle = "يعرض شاشة إلغاء لـ 5 ثوانٍ بعد 3 ضغطات على ويدجت الاستغاثة."
+    override val sosCountdownToggleSubtitle = "يعرض شاشة إلغاء لـ 5 ثوانٍ بعد 3 ضغطات على ويدجت الاستغاثة أو 4 ضغطات على زر الباور."
     override val sosLiveLabel = "تحديث الموقع الحي SOS Live (SMS)"
     override val sosLiveSubtitle = "يرسل تحديثات موقع دورية عبر SMS حتى 8 ساعات لحين الضغط على إيقاف."
     override val sosLiveOptionOff = "إيقاف"
@@ -982,8 +986,10 @@ object ArabicStrings : AceStrings {
     override val powerTriggerSosMissingBody = "أضف رقم طوارئ واحدًا على الأقل في إعدادات SOS حتى يعمل الاختصار."
     override val powerTriggerOpenSosButton = "فتح إعدادات الطوارئ (SOS)"
     override val powerTriggerSosAutoRecordTitle = "التصوير التلقائي مع SOS مفعّل"
-    override val powerTriggerSosAutoRecordBodyGranted = "4 ضغطات باور ستُطلق الاستغاثة وتبدأ التصوير محليًا تلقائيًا أيضًا (حسب إعدادات الطوارئ)."
-    override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 ضغطات باور سترسل الاستغاثة. فعّل إذن «الظهور فوق التطبيقات» حتى يبدأ التصوير التلقائي أيضًا والشاشة مقفولة."
+    override val powerTriggerSosAutoRecordBodyGranted = "4 ضغطات باور ستُطلق الاستغاثة وتبدأ التصوير محليًا تلقائيًا أيضًا. إيقاف الاستغاثة لا يوقف التسجيل لحماية الدليل — يمكنك إيقاف التصوير من ويدجت التسجيل أو الإشعار."
+    override val powerTriggerSosAutoRecordBodyNeedsOverlay = "4 ضغطات باور سترسل رسالة الاستغاثة الأولى. فعّل إذن «الظهور فوق التطبيقات» حتى يبدأ التصوير التلقائي والتتبع الحي (${ltrIso("SOS Live")}) بالكامل والشاشة مقفولة."
+    override val powerTriggerSosLiveOverlayTitle = "يُنصح بإذن «الظهور فوق التطبيقات» لتشغيل ${ltrIso("SOS Live")}"
+    override val powerTriggerSosLiveOverlayBody = "4 ضغطات باور سترسل رسالة الاستغاثة الأولى (${ltrIso("SMS")}). فعّل إذن «الظهور فوق التطبيقات» لإتاحة التتبع الحي الكامل (${ltrIso("SOS Live")}) والشاشة مقفولة."
     override val powerTriggerNoteTitle = "ملاحظة سريعة"
     override val powerTriggerNoteBody = "اضغط بإيقاع متوسط (حوالي ضغطة كل ثانية) بدلاً من النقرات الخاطفة المتلاحقة حتى تكمل الشاشة كل إطفاء وتشغيل. عطّل اختصار «ضغطتين باور للكاميرا» من إعدادات الهاتف لو كان مفعّلًا حتى لا يقاطع الـ 4 ضغطات. الميزة تستخدم خدمة خفيفة جدًا ولا تعمل عند الإيقاف."
 }

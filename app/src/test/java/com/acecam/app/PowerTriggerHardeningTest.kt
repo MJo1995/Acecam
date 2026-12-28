@@ -7,8 +7,10 @@ import com.acecam.app.service.PowerButtonTriggerService
 import com.acecam.app.service.RecordingService
 import com.acecam.app.sos.SosDispatchService
 import com.acecam.app.sos.SosNotificationFactory
+import com.acecam.app.sos.SosTrampolineActivity
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,5 +111,78 @@ class PowerTriggerHardeningTest {
         assertTrue("CI must verify release APK via apksigner", yml.contains("apksigner") && yml.contains("verify"))
         assertTrue("CI must extract APP_VERSION from Gradle", yml.contains("versionName") && !yml.contains("APP_VERSION: \"1."))
         assertTrue("CI must not publish public release on release/* workflow_dispatch", !yml.contains("github.event_name == 'workflow_dispatch'"))
+    }
+
+    @Test
+    fun sosTrampolineFinishHandoffDelay_isBoundedAndNonZero() {
+        assertTrue(SosTrampolineActivity.FINISH_HANDOFF_DELAY_MS in 100L..300L)
+        assertTrue(PowerButtonTriggerService.POWER_SOS_LOCAL_DEBOUNCE_MS in 1_500L..5_000L)
+    }
+
+    @Test
+    fun stage1GpsTimeout_isTenSecondsForHigherInitialAccuracy() {
+        assertEquals(10_000L, SosDispatchService.STAGE1_GPS_TIMEOUT_MS)
+    }
+
+    @Test
+    fun shortServiceRestriction_isDetectedOnAndroid14PlusOnly() {
+        assertTrue(
+            SosDispatchService.isShortServiceRestricted(
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE,
+                Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+            )
+        )
+        assertFalse(
+            SosDispatchService.isShortServiceRestricted(
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+            )
+        )
+        assertFalse(
+            SosDispatchService.isShortServiceRestricted(
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE,
+                Build.VERSION_CODES.TIRAMISU
+            )
+        )
+    }
+
+    @Test
+    fun sosTrampolineActivity_manifestEnablesSilentLockscreenBridgeWithoutWakingScreen() {
+        val candidates = listOf(
+            File("src/main/AndroidManifest.xml"),
+            File("app/src/main/AndroidManifest.xml")
+        )
+        val manifest = candidates.firstOrNull { it.exists() }
+            ?: error("AndroidManifest.xml not found")
+        val xml = manifest.readText()
+        val trampolineBlock = xml.substringAfter("android:name=\".sos.SosTrampolineActivity\"")
+            .substringBefore("/>")
+        assertTrue(
+            "SosTrampolineActivity must declare showWhenLocked=true",
+            trampolineBlock.contains("android:showWhenLocked=\"true\"")
+        )
+        assertFalse(
+            "SosTrampolineActivity must NOT declare turnScreenOn=true so silent SOS never wakes screen",
+            trampolineBlock.contains("android:turnScreenOn=\"true\"")
+        )
+    }
+
+    @Test
+    fun powerButtonTriggerService_doesNotBurnCooldownEarlyAndValidatesChannels() {
+        val candidates = listOf(
+            File("src/main/java/com/acecam/app/service/PowerButtonTriggerService.kt"),
+            File("app/src/main/java/com/acecam/app/service/PowerButtonTriggerService.kt")
+        )
+        val src = candidates.firstOrNull { it.exists() }
+            ?: error("PowerButtonTriggerService.kt not found")
+        val text = src.readText()
+        assertFalse(
+            "PowerButtonTriggerService must not burn SosTapGuard cooldown before SosDispatchService validates channels",
+            text.contains("SosTapGuard.markDispatched(")
+        )
+        assertTrue(
+            "PowerButtonTriggerService must verify hasAnySosChannelEnabledSync() before dispatching",
+            text.contains("hasAnySosChannelEnabledSync()")
+        )
     }
 }

@@ -25,6 +25,7 @@ import com.acecam.app.data.SettingsRepository
 import com.acecam.app.sos.SosDispatchService
 import com.acecam.app.sos.SosStateHolder
 import com.acecam.app.sos.SosTapGuard
+import com.acecam.app.sos.SosTrampolineActivity
 import com.acecam.app.sos.SosVibrationPatterns
 import com.acecam.app.ui.i18n.AppLanguage
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +60,7 @@ class PowerButtonTriggerService : Service() {
 
     private var isReceiverRegistered: Boolean = false
     private var isForegroundStarted: Boolean = false
+    private var lastPowerSosDispatchElapsedMs: Long = 0L
 
     private val screenToggleReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -255,19 +257,57 @@ class PowerButtonTriggerService : Service() {
             )
             return
         }
+        if (!settingsRepository.hasAnySosChannelEnabledSync()) {
+            SosStateHolder.resetIdle(
+                if (isArabicCurrent) {
+                    "يرجى تفعيل واتساب أو SMS من إعدادات الطوارئ أولاً"
+                } else {
+                    "Enable WhatsApp or SMS in Emergency Settings first"
+                }
+            )
+            return
+        }
 
-        // Respect shared 60s SosTapGuard cooldown so rapid repeated 4-press sequences don't spam SOS
+        // Respect shared 60s SosTapGuard cooldown without burning it early (SosDispatchService
+        // marks cooldown exclusively after full validation), plus a short in-memory debounce
+        // guard against rapid double-launch before the bridge/service promotes.
         val nowElapsed = SystemClock.elapsedRealtime()
         val guardState = SosTapGuard.readState(appCtx)
         if (SosTapGuard.isInCooldown(guardState, nowElapsed)) {
             return
         }
-        SosTapGuard.writeState(appCtx, SosTapGuard.markDispatched(guardState, nowElapsed))
+        val sinceLastLocal = nowElapsed - lastPowerSosDispatchElapsedMs
+        if (lastPowerSosDispatchElapsedMs > 0L && sinceLastLocal in 0L until POWER_SOS_LOCAL_DEBOUNCE_MS) {
+            return
+        }
+        lastPowerSosDispatchElapsedMs = nowElapsed
 
         // Confirm trigger via vibration ONLY after all preconditions pass
         SosVibrationPatterns.vibrate(appCtx, SosVibrationPatterns.POWER_TRIGGER_CONFIRMED_MS)
 
-        // Dispatch directly via SosDispatchService — does NOT require SYSTEM_ALERT_WINDOW.
+        // When SYSTEM_ALERT_WINDOW is granted, route through the silent 1x1 SosTrampolineActivity
+        // bridge so Android 14–16 grants full LOCATION FGS (enabling SOS Live) & CAMERA FGS
+        // (enabling auto-record) from a locked screen without waking it up.
+        if (Settings.canDrawOverlays(appCtx)) {
+            val launchedBridge = runCatching {
+                startActivity(
+                    Intent(appCtx, SosTrampolineActivity::class.java).apply {
+                        action = SosTrampolineActivity.ACTION_POWER_SOS_BRIDGE
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_NO_ANIMATION
+                        )
+                    }
+                )
+                true
+            }.getOrDefault(false)
+            if (launchedBridge) {
+                return
+            }
+        }
+
+        // Graceful fallback when overlay permission is missing or blocked by OEM:
+        // dispatch directly via SosDispatchService so silent SMS still fires via SHORT_SERVICE.
         val useCountdown = settingsRepository.isSosCountdownEnabledSync()
         if (useCountdown) {
             SosDispatchService.startCountdown(
@@ -331,6 +371,7 @@ class PowerButtonTriggerService : Service() {
         const val CHANNEL_ID = "acecam_power_trigger_channel"
         internal const val NOTIFICATION_ID = 1003
         private const val NOTIF_REQUEST_CODE = 4410
+        internal const val POWER_SOS_LOCAL_DEBOUNCE_MS = 3_000L
 
         const val ACTION_START = "com.acecam.app.service.POWER_TRIGGER_START"
         const val ACTION_STOP = "com.acecam.app.service.POWER_TRIGGER_STOP"

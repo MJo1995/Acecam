@@ -102,8 +102,8 @@ class SosCountdownActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(sosState.isCountdownActive, sosState.isDispatching) {
-                if (!sosState.isCountdownActive && !sosState.isDispatching) {
+            LaunchedEffect(sosState.isCountdownActive, sosState.keepOverlayVisible) {
+                if (!sosState.isCountdownActive && !sosState.keepOverlayVisible) {
                     finish()
                 }
             }
@@ -114,14 +114,15 @@ class SosCountdownActivity : ComponentActivity() {
             ) {
                 AceCamTheme {
                     SosCountdownOverlay(
-                        isDispatching = sosState.isDispatching && !sosState.isCountdownActive,
+                        isDispatching = sosState.keepOverlayVisible && !sosState.isCountdownActive,
                         remainingSeconds = sosState.countdownRemainingSec,
                         onCancel = {
                             SosDispatchService.cancelCountdown(applicationContext)
                             finish()
                         },
                         onSendNow = {
-                            // Keep Activity alive during Stage 1 GPS so it can legally launch WhatsApp & local camera FGS
+                            // Keep Activity briefly alive for foreground auto-record / WhatsApp handoff;
+                            // closes immediately before Stage 1 GPS whenever WhatsApp is OFF.
                             SosDispatchService.dispatchNow(
                                 context = applicationContext,
                                 activityAlreadyLaunched = true

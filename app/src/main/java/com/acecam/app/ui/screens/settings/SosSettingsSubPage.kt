@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.acecam.app.service.PowerButtonTriggerMode
 import com.acecam.app.sos.CountryDialCode
 import com.acecam.app.sos.CountryDialCodes
 import com.acecam.app.sos.SosLiveDuration
@@ -515,6 +516,40 @@ internal fun SosSettingsSubPage(
                                 actions.onSelectSosLiveDuration(chosen)
                             }
                         )
+
+                        if (!sosConfig.autoRecordOnSos &&
+                            sosConfig.sosLiveDuration != SosLiveDuration.OFF &&
+                            state.powerButtonTriggerMode == PowerButtonTriggerMode.SOS &&
+                            !status.hasOverlayPermission
+                        ) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = AceColors.Background,
+                                border = BorderStroke(1.dp, AceColors.AmberFlash.copy(alpha = 0.65f))
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = s.powerTriggerSosLiveOverlayTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = AceColors.AmberFlash
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = s.powerTriggerSosLiveOverlayBody,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AceColors.TextMuted,
+                                        lineHeight = 18.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    AmberActionButton(
+                                        label = s.powerTriggerOverlayButton,
+                                        onClick = actions.onOpenOverlaySettings
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -588,6 +623,62 @@ internal fun SosSettingsSubPage(
                         ),
                         onSelectIndex = { actions.onSetAutoRecordOnSos(it == 0) }
                     )
+
+                    if (sosConfig.autoRecordOnSos &&
+                        state.powerButtonTriggerMode == PowerButtonTriggerMode.SOS
+                    ) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        if (!status.hasOverlayPermission) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = AceColors.Background,
+                                border = BorderStroke(1.dp, AceColors.AmberFlash.copy(alpha = 0.65f))
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = s.powerTriggerSosAutoRecordTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = AceColors.AmberFlash
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = s.powerTriggerSosAutoRecordBodyNeedsOverlay,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AceColors.TextMuted,
+                                        lineHeight = 18.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    AmberActionButton(
+                                        label = s.powerTriggerOverlayButton,
+                                        onClick = actions.onOpenOverlaySettings
+                                    )
+                                }
+                            }
+                        } else {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = AceColors.Background,
+                                border = BorderStroke(1.dp, AceColors.Border)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = s.powerTriggerSosAutoRecordTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = AceColors.TextPrimary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = s.powerTriggerSosAutoRecordBodyGranted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AceColors.TextMuted,
+                                        lineHeight = 18.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(16.dp))
 

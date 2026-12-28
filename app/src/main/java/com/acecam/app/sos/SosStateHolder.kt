@@ -13,6 +13,7 @@ data class SosRuntimeState(
     val isCountdownActive: Boolean = false,
     val countdownRemainingSec: Int = 0,
     val isDispatching: Boolean = false,
+    val keepOverlayVisible: Boolean = false,
     val isLiveTrackingActive: Boolean = false,
     val liveUpdatesSent: Int = 0,
     val liveEndsAtMs: Long = 0L,
