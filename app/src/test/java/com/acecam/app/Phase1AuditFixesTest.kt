@@ -4,7 +4,12 @@ import com.acecam.app.battery.BatteryAlertReceiver
 import com.acecam.app.battery.BatteryMonitorJobService
 import com.acecam.app.service.RecordingStateHolder
 import com.acecam.app.service.RecordingToggleHelper
+import android.content.pm.ServiceInfo
 import com.acecam.app.sos.SmsBurstGuard
+import com.acecam.app.sos.SmsSendResult
+import com.acecam.app.sos.SmsSequenceResult
+import com.acecam.app.sos.SosLocationEvaluator
+import com.acecam.app.sos.SosLocationSnapshot
 import com.acecam.app.sos.SmsBurstState
 import com.acecam.app.sos.SosDispatchService
 import com.acecam.app.sos.SosLiveDuration
@@ -202,5 +207,99 @@ class Phase1AuditFixesTest {
         } finally {
             RecordingStateHolder.resetIdle()
         }
+    }
+
+    // =========================================================================
+    // 6. Wave 2 Regression Tests (AUD-06, AUD-11, AUD-12, AUD-13)
+    // =========================================================================
+
+    @Test
+    fun smsBurstGuard_refundsQuotaOnConfirmedModemFailure() {
+        val t0 = 500_000L
+        val (reserved, allowed) = SmsBurstGuard.tryReserve(
+            state = SmsBurstState(),
+            partsCount = 4,
+            isSos = true,
+            nowElapsedMs = t0
+        )
+        assertTrue(allowed)
+        assertEquals(4, reserved.partTimestampsElapsedMs.size)
+
+        val refunded = SmsBurstGuard.releaseReservation(
+            state = reserved,
+            partsCount = 4,
+            nowElapsedMs = t0 + 1_000L
+        )
+        assertEquals(0, refunded.partTimestampsElapsedMs.size)
+        assertEquals(
+            SmsBurstGuard.MAX_PARTS_PER_WINDOW,
+            SmsBurstGuard.remainingCapacity(refunded, isSos = true, nowElapsedMs = t0 + 1_000L)
+        )
+    }
+
+    @Test
+    fun smsSequenceResult_distinguishesCompletePartialAndTimedOut() {
+        val full = SmsSequenceResult(
+            primaryResult = SmsSendResult.Sent,
+            results = listOf(SmsSendResult.Sent, SmsSendResult.Sent),
+            expectedTotal = 2
+        )
+        assertTrue(full.isCompleteSuccess)
+        assertFalse(full.isPartialSuccess)
+        assertTrue(full.anyConfirmedSent)
+
+        val partial = SmsSequenceResult(
+            primaryResult = SmsSendResult.Sent,
+            results = listOf(SmsSendResult.Sent, SmsSendResult.NoService),
+            expectedTotal = 2
+        )
+        assertFalse(partial.isCompleteSuccess)
+        assertTrue(partial.isPartialSuccess)
+        assertTrue(partial.anyConfirmedSent)
+
+        val timedOutOnly = SmsSequenceResult(
+            primaryResult = SmsSendResult.TimedOut,
+            results = listOf(SmsSendResult.TimedOut),
+            expectedTotal = 1
+        )
+        assertFalse(timedOutOnly.isCompleteSuccess)
+        assertFalse(timedOutOnly.anyConfirmedSent)
+        assertTrue(timedOutOnly.anySubmittedOrSent)
+        assertEquals(1, timedOutOnly.timedOutCount)
+    }
+
+    @Test
+    fun sosLocationEvaluator_preventsDuplicateStaleCachedTicksOnLiveLoop() {
+        val sentFix = SosLocationSnapshot(30.04442, 31.23571, 15f, 5_000L, SosLocationSnapshot.PROVIDER_GPS)
+        val sameStaleCache = SosLocationSnapshot(30.04442, 31.23571, 15f, 180_000L, SosLocationSnapshot.PROVIDER_GPS)
+        val freshLiveFix = SosLocationSnapshot(30.04443, 31.23572, 12f, 2_000L, SosLocationSnapshot.PROVIDER_GPS)
+        val movedStaleFix = SosLocationSnapshot(30.04500, 31.23571, 20f, 120_000L, SosLocationSnapshot.PROVIDER_GPS)
+
+        assertFalse(SosLocationEvaluator.shouldSendScheduledLiveTick(sentFix, sameStaleCache))
+        assertTrue(SosLocationEvaluator.shouldSendScheduledLiveTick(sentFix, freshLiveFix))
+        assertTrue(SosLocationEvaluator.shouldSendScheduledLiveTick(sentFix, movedStaleFix))
+        assertTrue(SosLocationEvaluator.shouldSendScheduledLiveTick(null, sameStaleCache))
+    }
+
+    @Test
+    fun sosDispatchService_detectsShortServiceRestrictionOnAndroid14Plus() {
+        assertTrue(
+            SosDispatchService.isShortServiceRestricted(
+                activeFgsType = ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE,
+                sdkInt = 34
+            )
+        )
+        assertFalse(
+            SosDispatchService.isShortServiceRestricted(
+                activeFgsType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                sdkInt = 36
+            )
+        )
+        assertFalse(
+            SosDispatchService.isShortServiceRestricted(
+                activeFgsType = ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE,
+                sdkInt = 33
+            )
+        )
     }
 }

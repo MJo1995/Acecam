@@ -55,6 +55,7 @@ class SosDispatchService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var activeJob: Job? = null
     private var inForeground: Boolean = false
+    private var activeFgsType: Int = 0
     private var isArabicCurrent: Boolean = false
     private var isCountdownRunning: Boolean = false
     private var isDispatchRunning: Boolean = false
@@ -355,11 +356,11 @@ class SosDispatchService : Service() {
             }
         }
 
-        // Stage 1: Fast yet accurate GPS (<= 5s, or 0ms if countdown pre-warmed / fresh <= 20m cached)
+        // Stage 1: Fast yet accurate GPS (<= 6s, or 0ms if countdown pre-warmed / fresh GNSS cached)
         val quickLocation = if (cfg.includeGps) {
-            locationProvider.fetchQuickLocation(timeoutMs = 5_000L)
+            locationProvider.fetchQuickLocation(timeoutMs = 6_000L)
         } else {
-            QuickLocationResult(snapshot = null, isLocationDisabled = false, needsAccurateFollowUp = false)
+            QuickLocationResult(snapshot = null, isLocationDisabled = false)
         }
 
         val whatsappText = SosMessageBuilder.buildPrimaryMessage(
@@ -422,16 +423,18 @@ class SosDispatchService : Service() {
         SosStateHolder.update { it.copy(isDispatching = false) }
 
         // Priority #1: Automatic Background SMS to all configured contacts (Primary + optional Secondary)
-        var smsResult: SmsSendResult? = null
+        var smsSequence: SmsSequenceResult? = null
         if (cfg.autoSmsEnabled) {
-            val dispatchRes = SosSmsSender.sendSosSmsToRecipients(
+            smsSequence = SosSmsSender.sendSosSmsToRecipients(
                 context = applicationContext,
                 rawPhones = recipients,
                 messages = smsMessages
             )
-            smsResult = dispatchRes.primaryResult
         }
-        val smsSent = smsResult is SmsSendResult.Sent
+        val smsResult = smsSequence?.primaryResult
+        val smsComplete = smsSequence?.isCompleteSuccess == true
+        val smsPartial = smsSequence?.isPartialSuccess == true
+        val smsTimedOutOnly = smsSequence != null && !smsSequence.anyConfirmedSent && smsSequence.timedOutCount > 0
         val initialSentElapsedMs = SystemClock.elapsedRealtime()
 
         val canRefineOrTrackSms = cfg.includeGps &&
@@ -439,8 +442,36 @@ class SosDispatchService : Service() {
             SosSmsSender.hasSmsPermission(applicationContext) &&
             locationProvider.hasLocationPermission()
 
+        // If we fell back to SHORT_SERVICE on Android 14–16 during cold background launch,
+        // try upgrading to LOCATION FGS once if the foreground activity became visible.
+        if (isShortServiceRestricted(activeFgsType, Build.VERSION.SDK_INT) &&
+            locationProvider.hasLocationPermission()
+        ) {
+            tryUpgradeToLocationForeground(
+                contentText = if (isArabic) "جاري متابعة الاستغاثة..." else "Continuing SOS...",
+                showCancel = false,
+                showStopAction = true,
+                isLiveMode = cfg.sosLiveDuration != SosLiveDuration.OFF
+            )
+        }
+        val shortServiceLimited = isShortServiceRestricted(activeFgsType, Build.VERSION.SDK_INT)
+
         val liveDuration = cfg.sosLiveDuration
         if (canRefineOrTrackSms && liveDuration != SosLiveDuration.OFF) {
+            if (shortServiceLimited) {
+                // Android enforces a ~3-minute hard cap on SHORT_SERVICE and blocks background GNSS;
+                // never pretend a multi-hour SOS Live session is running.
+                SosStateHolder.resetIdle(
+                    if (isArabic) {
+                        "تم إرسال الاستغاثة — يمنع أندرويد التتبع الحي الطويل من الشاشة المقفلة؛ افتح التطبيق لتشغيل SOS Live"
+                    } else {
+                        "SOS sent — Android restricts long SOS Live from a locked background; open the app to start live tracking"
+                    }
+                )
+                AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
+                stopCleanly()
+                return
+            }
             liveLoopRunner.runSosLiveLoop(
                 recipients = recipients,
                 duration = liveDuration,
@@ -457,9 +488,9 @@ class SosDispatchService : Service() {
             return
         }
 
-        // Even when SOS Live is OFF: if initial fix was missing or not yet <= 20m accurate,
-        // run a bounded 90s progressive refinement window (immediately cancellable via Stop).
-        if (canRefineOrTrackSms &&
+        // Even when SOS Live is OFF: if initial fix was missing or not yet <= 20m GNSS/fused,
+        // run a bounded 90s progressive refinement window (skip if restricted to SHORT_SERVICE).
+        if (canRefineOrTrackSms && !shortServiceLimited &&
             (quickLocation.snapshot == null || !SosLocationEvaluator.isImmediatelyUsable(quickLocation.snapshot))
         ) {
             liveLoopRunner.runBoundedRefinementWindow(
@@ -472,12 +503,20 @@ class SosDispatchService : Service() {
         }
 
         val doneMsg = when {
-            smsSent && cfg.whatsAppEnabled && isArabic -> "تم إرسال رسالة الاستغاثة وفتح واتساب"
-            smsSent && cfg.whatsAppEnabled -> "SOS SMS sent & WhatsApp opened"
-            smsSent && recipients.size > 1 && isArabic -> "تم إرسال الاستغاثة (SMS) للرقمين بنجاح"
-            smsSent && recipients.size > 1 -> "Silent SOS SMS sent to both contacts"
-            smsSent && isArabic -> "تم إرسال رسالة الاستغاثة (SMS) بنجاح"
-            smsSent -> "Silent SOS SMS sent"
+            smsComplete && cfg.whatsAppEnabled && isArabic -> "تم إرسال رسالة الاستغاثة وفتح واتساب"
+            smsComplete && cfg.whatsAppEnabled -> "SOS SMS sent & WhatsApp opened"
+            smsComplete && recipients.size > 1 && isArabic -> "تم إرسال الاستغاثة (SMS) للرقمين بنجاح"
+            smsComplete && recipients.size > 1 -> "Silent SOS SMS sent to both contacts"
+            smsComplete && isArabic -> "تم إرسال رسالة الاستغاثة (SMS) بنجاح"
+            smsComplete -> "Silent SOS SMS sent"
+            smsPartial && isArabic ->
+                "تم إرسال ${smsSequence!!.sentCount}/${smsSequence.expectedTotal} رسائل استغاثة — تعذّر إرسال الباقي"
+            smsPartial ->
+                "Partial SOS SMS sent (${smsSequence!!.sentCount}/${smsSequence.expectedTotal}) — check signal"
+            smsTimedOutOnly && isArabic ->
+                "تم تسليم رسالة الاستغاثة للشبكة بانتظار تأكيد المودم"
+            smsTimedOutOnly ->
+                "SOS SMS submitted — awaiting carrier confirmation"
             smsResult is SmsSendResult.NoDefaultSim && isArabic ->
                 "فشل SMS: اختر شريحة SMS افتراضية من إعدادات الشرائح"
             smsResult is SmsSendResult.NoDefaultSim ->
@@ -519,6 +558,7 @@ class SosDispatchService : Service() {
             sdkInt = Build.VERSION.SDK_INT
         )
         var started = false
+        var chosenType = 0
         for (serviceType in candidates) {
             val ok = runCatching {
                 ServiceCompat.startForeground(
@@ -531,10 +571,42 @@ class SosDispatchService : Service() {
             }.getOrDefault(false)
             if (ok) {
                 started = true
+                chosenType = serviceType
                 break
             }
         }
         inForeground = started
+        activeFgsType = if (started) chosenType else 0
+    }
+
+    private fun tryUpgradeToLocationForeground(
+        contentText: String,
+        showCancel: Boolean,
+        showStopAction: Boolean,
+        isLiveMode: Boolean
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val notification = SosNotificationFactory.buildServiceNotification(
+            context = this,
+            contentText = contentText,
+            isArabic = isArabicCurrent,
+            showCancel = showCancel,
+            showStopAction = showStopAction,
+            isLiveMode = isLiveMode
+        )
+        val ok = runCatching {
+            ServiceCompat.startForeground(
+                this,
+                SosNotificationFactory.NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+            true
+        }.getOrDefault(false)
+        if (ok) {
+            inForeground = true
+            activeFgsType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        }
     }
 
     private fun updateNotificationIfForeground(
@@ -570,13 +642,20 @@ class SosDispatchService : Service() {
         val wakeup = CompletableDeferred<Unit>()
         liveSleepWakeup = wakeup
         val scheduled = scheduleLiveWakeupAlarm(sleepMs)
+        // Always release WakeLock during long idle sleep, even if alarm scheduling failed
+        releaseWakeLock()
         if (!scheduled) {
             if (liveSleepWakeup === wakeup) liveSleepWakeup = null
-            delay(sleepMs)
+            try {
+                delay(sleepMs)
+            } finally {
+                if (isDispatchRunning && serviceScope.isActive) {
+                    acquireWakeLock(ACTIVE_TICK_WAKELOCK_MS)
+                }
+            }
             return
         }
 
-        releaseWakeLock()
         try {
             withTimeoutOrNull(sleepMs + 30_000L) {
                 wakeup.await()
@@ -587,7 +666,7 @@ class SosDispatchService : Service() {
                 liveSleepWakeup = null
             }
             if (isDispatchRunning && serviceScope.isActive) {
-                acquireWakeLock(computeWakeLockTimeoutMs(duration))
+                acquireWakeLock(ACTIVE_TICK_WAKELOCK_MS)
             }
         }
     }
@@ -664,9 +743,16 @@ class SosDispatchService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         isCountdownRunning = false
         isDispatchRunning = false
+        activeFgsType = 0
         activeJob?.cancel()
         activeJob = null
-        SosStateHolder.resetIdle()
+        SosStateHolder.resetIdle(
+            if (isArabicCurrent) {
+                "توقف التتبع الحي بسبب حد وقت النظام للخلفية"
+            } else {
+                "SOS Live stopped due to Android background time limit"
+            }
+        )
         AceCamSosWidgetProvider.updateAllWidgets(applicationContext)
         stopCleanly()
     }
@@ -696,7 +782,13 @@ class SosDispatchService : Service() {
     companion object {
         const val CHANNEL_ID = SosNotificationFactory.CHANNEL_ID
         internal const val DEFAULT_WAKELOCK_MS = 10L * 60L * 1000L // 10 min for dispatch
+        internal const val ACTIVE_TICK_WAKELOCK_MS = 10L * 60L * 1000L // Bounded per-tick WakeLock
         internal const val MAX_WAKELOCK_MS = (8L * 60L + 30L) * 60L * 1000L // 8h 30m safety cap
+
+        internal fun isShortServiceRestricted(activeFgsType: Int, sdkInt: Int): Boolean {
+            return sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                activeFgsType == ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
+        }
         private const val ALARM_LIVE_WAKEUP_REQUEST_CODE = 4405
         internal const val AUTO_RECORD_WHATSAPP_HANDOFF_MS = 100L
         internal const val DUTY_CYCLE_MIN_INTERVAL_MINUTES = 10

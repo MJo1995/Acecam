@@ -69,6 +69,8 @@ class SosCountdownActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
 
         val settings = AceCamApp.settingsRepository(this)
         val initialLangCode = settings.getAppLanguageCodeSync()

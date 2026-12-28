@@ -511,6 +511,7 @@ class AceCamViewModel(application: Application) : AndroidViewModel(application) 
             _isTestingRealSms.value = false
             val feedback = when (result) {
                 SmsSendResult.Sent -> true to strings.sosTestRealSmsSuccess
+                SmsSendResult.TimedOut -> false to strings.sosTestRealSmsTimedOut
                 SmsSendResult.NoDefaultSim -> false to strings.sosTestRealSmsNoDefaultSim
                 SmsSendResult.NoService -> false to strings.sosTestRealSmsNoService
                 SmsSendResult.PermissionMissing -> false to strings.sosTestRealSmsNeedPerm

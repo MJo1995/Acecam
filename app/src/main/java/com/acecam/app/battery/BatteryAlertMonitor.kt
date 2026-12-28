@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
  */
 object BatteryAlertMonitor {
     const val CHANNEL_ID = "acecam_battery_alert_channel"
-    private const val NOTIFICATION_ID = 1003
+    internal const val NOTIFICATION_ID = 1005
     private const val PREFS_NAME = "acecam_battery_alert_prefs"
     private const val KEY_ALERTED_IN_CYCLE = "alerted_in_cycle"
     private const val KEY_ALERT_COUNT = "alert_count_in_cycle"
@@ -254,32 +254,34 @@ object BatteryAlertMonitor {
 
         val reading = readBatteryStatus(appCtx, batteryIntent) ?: return false
         val nowElapsedMs = SystemClock.elapsedRealtime()
-        val (nextState, decision) = synchronized(stateLock) {
-            val savedState = readState(appCtx)
+        val (savedState, evaluated) = synchronized(stateLock) {
+            val saved = readState(appCtx)
             val evaluation = BatteryAlertGuard.evaluateCycle(
                 percent = reading.percent,
                 isCharging = reading.isCharging,
                 thresholdPercent = cfg.batteryAlertThresholdPercent,
                 nowElapsedMs = nowElapsedMs,
-                state = savedState
+                state = saved
             )
-            if (evaluation.first != savedState) {
+            if (evaluation.second == BatteryAlertDecision.NONE && evaluation.first != saved) {
                 writeState(appCtx, evaluation.first)
             }
-            evaluation
+            saved to evaluation
         }
+        val (candidateNextState, decision) = evaluated
 
-        BatteryAlertReceiver.scheduleNext(
-            context = appCtx,
-            percent = reading.percent,
-            isCharging = reading.isCharging,
-            thresholdPercent = cfg.batteryAlertThresholdPercent,
-            alertedInCurrentCycle = nextState.alertedInCurrentCycle,
-            alertCountInCycle = nextState.alertCountInCycle,
-            chargerNotifiedInCurrentCycle = nextState.chargerNotifiedInCurrentCycle
-        )
-
-        if (decision == BatteryAlertDecision.NONE) return false
+        if (decision == BatteryAlertDecision.NONE) {
+            BatteryAlertReceiver.scheduleNext(
+                context = appCtx,
+                percent = reading.percent,
+                isCharging = reading.isCharging,
+                thresholdPercent = cfg.batteryAlertThresholdPercent,
+                alertedInCurrentCycle = candidateNextState.alertedInCurrentCycle,
+                alertCountInCycle = candidateNextState.alertCountInCycle,
+                chargerNotifiedInCurrentCycle = candidateNextState.chargerNotifiedInCurrentCycle
+            )
+            return false
+        }
 
         val isArabic = settings.isArabicSync()
         val recipients = cfg.resolvedEmergencyPhones()
@@ -287,12 +289,13 @@ object BatteryAlertMonitor {
             recipients.isNotEmpty() &&
             SosSmsSender.hasSmsPermission(appCtx)
 
-        when (decision) {
+        val finalState: BatteryAlertState = when (decision) {
             BatteryAlertDecision.SEND_LOW_BATTERY_ALERT -> {
                 // 1) Local phone alert: distinct 3-long-pulse vibration + high-priority notification
                 fireLocalPhoneAlert(appCtx, reading.percent, isArabic, isTest = false)
 
-                // 2) Optional automatic SMS with live or cached GPS location to all configured numbers
+                // 2) Optional automatic SMS — commit incremented alertCount only if SMS succeeded (or SMS disabled)
+                var smsSucceeded = !canSendSms
                 if (canSendSms) {
                     val location = resolveBatterySmsLocation(appCtx, cfg.includeGps)
                     val smsMessages = buildList {
@@ -307,20 +310,29 @@ object BatteryAlertMonitor {
                             add(SosMessageBuilder.buildSmsMapLinkMessage(location.latitude, location.longitude))
                         }
                     }
-                    SosSmsSender.sendSosSmsToRecipients(
+                    val smsRes = SosSmsSender.sendSosSmsToRecipients(
                         context = appCtx,
                         rawPhones = recipients,
                         messages = smsMessages,
                         isSos = false
                     )
+                    smsSucceeded = smsRes.anySubmittedOrSent
+                }
+                if (smsSucceeded) {
+                    candidateNextState
+                } else {
+                    // Record timestamp to avoid tight local vibration loops, but don't burn alertCountInCycle
+                    savedState.copy(
+                        alertedInCurrentCycle = true,
+                        lastAlertElapsedMs = nowElapsedMs,
+                        lastAlertedPercent = reading.percent
+                    )
                 }
             }
 
             BatteryAlertDecision.SEND_CHARGER_CONNECTED_ALERT -> {
-                // 1) Calm local confirmation notification (no alarming vibration)
-                fireLocalChargerSafeNotice(appCtx, reading.percent, isArabic, sentSms = canSendSms)
-
-                // 2) Single reassuring SMS with current % + live or cached GPS location to all configured numbers
+                // Send reassuring SMS first so local notice and persisted state reflect real delivery
+                var smsSucceeded = !canSendSms
                 if (canSendSms) {
                     val location = resolveBatterySmsLocation(appCtx, cfg.includeGps)
                     val smsMessages = buildList {
@@ -335,29 +347,53 @@ object BatteryAlertMonitor {
                             add(SosMessageBuilder.buildSmsMapLinkMessage(location.latitude, location.longitude))
                         }
                     }
-                    SosSmsSender.sendSosSmsToRecipients(
+                    val smsRes = SosSmsSender.sendSosSmsToRecipients(
                         context = appCtx,
                         rawPhones = recipients,
                         messages = smsMessages,
                         isSos = false
                     )
+                    smsSucceeded = smsRes.anySubmittedOrSent
+                }
+                fireLocalChargerSafeNotice(appCtx, reading.percent, isArabic, sentSms = canSendSms && smsSucceeded)
+                if (smsSucceeded) {
+                    candidateNextState
+                } else {
+                    // Keep chargerNotifiedInCurrentCycle = false so a retry can succeed once signal returns
+                    savedState
                 }
             }
 
             BatteryAlertDecision.NONE -> return false
         }
 
+        synchronized(stateLock) {
+            if (finalState != savedState) {
+                writeState(appCtx, finalState)
+            }
+        }
+        BatteryAlertReceiver.scheduleNext(
+            context = appCtx,
+            percent = reading.percent,
+            isCharging = reading.isCharging,
+            thresholdPercent = cfg.batteryAlertThresholdPercent,
+            alertedInCurrentCycle = finalState.alertedInCurrentCycle,
+            alertCountInCycle = finalState.alertCountInCycle,
+            chargerNotifiedInCurrentCycle = finalState.chargerNotifiedInCurrentCycle
+        )
+
         return true
     }
 
-    private suspend fun resolveBatterySmsLocation(
+    private fun resolveBatterySmsLocation(
         context: Context,
         includeGps: Boolean
     ): SosLocationSnapshot? {
         if (!includeGps) return null
         val locProvider = SosLocationProvider(context)
-        return locProvider.fetchQuickLocation(timeoutMs = 3_500L).snapshot
-            ?: locProvider.getBestAvailableOrCached()
+        // Battery alerts run from JobScheduler without a LOCATION FGS; use OS last-known or
+        // the protected private foreground cache rather than blocking on background GNSS.
+        return locProvider.getBestAvailableOrCached()
     }
 
     /**

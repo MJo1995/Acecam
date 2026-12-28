@@ -3,6 +3,8 @@ package com.acecam.app
 import android.app.Application
 import com.acecam.app.battery.BatteryAlertMonitor
 import com.acecam.app.data.SettingsRepository
+import com.acecam.app.service.PowerButtonTriggerMode
+import com.acecam.app.service.PowerButtonTriggerService
 import com.acecam.app.service.RecordingService
 import com.acecam.app.service.RecordingStateHolder
 import com.acecam.app.sos.SosDispatchService
@@ -38,6 +40,11 @@ class AceCamApp : Application() {
         RecordingService.ensureNotificationChannel(this)
         SosDispatchService.ensureNotificationChannel(this)
         BatteryAlertMonitor.ensureNotificationChannel(this)
+        PowerButtonTriggerService.ensureNotificationChannel(this)
+        val powerTriggerMode = settingsRepository.getPowerButtonTriggerModeSync()
+        if (powerTriggerMode != PowerButtonTriggerMode.OFF && !PowerButtonTriggerService.isServiceAlive) {
+            runCatching { PowerButtonTriggerService.start(this) }
+        }
         if (settingsRepository.isBatteryAlertEnabledSync()) {
             BatteryAlertMonitor.startMonitoring(this)
             appScope.launch {

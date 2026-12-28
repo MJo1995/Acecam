@@ -303,35 +303,75 @@ class SosFeatureBlackBoxSpecTest {
     }
 
     @Test
-    fun locationEvaluator_suppressesStationaryFollowUpJitterUnder50mAndAllowsRealMoves() {
-        // Stationary phone jitter (~32m between coarse 80m indoor fix and refined 15m GPS fix)
-        val indoorCoarse = SosLocationSnapshot(27.79450, 30.84532, 80f, 4_000L)
-        val refinedSameSpot = SosLocationSnapshot(27.79428, 30.84510, 15f, 1_000L)
-        val jitterMeters = SosLocationEvaluator.distanceMeters(
-            indoorCoarse.latitude,
-            indoorCoarse.longitude,
-            refinedSameSpot.latitude,
-            refinedSameSpot.longitude
+    fun locationEvaluator_distinguishesProviderTrustAndProtectsCache() {
+        // AUD-05: Optimistic network/passive fix <=20m MUST NOT abort GPS or count as pinpoint
+        val optimisticNetwork = SosLocationSnapshot(
+            latitude = 30.04442,
+            longitude = 31.23571,
+            accuracyMeters = 15f,
+            ageMs = 1_000L,
+            provider = SosLocationSnapshot.PROVIDER_NETWORK
         )
-        assertTrue("Expected ~32m jitter, was $jitterMeters", jitterMeters in 20.0..45.0)
+        val passiveFix = SosLocationSnapshot(
+            latitude = 30.04442,
+            longitude = 31.23571,
+            accuracyMeters = 10f,
+            ageMs = 1_000L,
+            provider = SosLocationSnapshot.PROVIDER_PASSIVE
+        )
+        val realGps = SosLocationSnapshot(
+            latitude = 30.04510,
+            longitude = 31.23571,
+            accuracyMeters = 12f,
+            ageMs = 1_000L,
+            provider = SosLocationSnapshot.PROVIDER_GPS
+        )
+
+        assertFalse(SosLocationEvaluator.isImmediatelyUsable(optimisticNetwork))
+        assertFalse(SosLocationEvaluator.isPinpoint(optimisticNetwork))
+        assertFalse(SosLocationEvaluator.isImmediatelyUsable(passiveFix))
+        assertTrue(SosLocationEvaluator.isImmediatelyUsable(realGps))
+        assertTrue(SosLocationEvaluator.isPinpoint(realGps))
+        assertTrue(SosLocationEvaluator.isBetterCandidate(optimisticNetwork, realGps))
+        assertFalse(SosLocationEvaluator.isBetterCandidate(realGps, optimisticNetwork))
+
+        // Upgrading a network baseline to a true GPS fix after spacing MUST be allowed
+        assertTrue(
+            SosLocationEvaluator.shouldSendProgressiveImprovement(
+                lastSent = optimisticNetwork,
+                candidate = realGps,
+                nowElapsedMs = SosLocationEvaluator.PROGRESSIVE_MIN_SPACING_MS + 1_000L,
+                lastSentElapsedMs = 1_000L,
+                refinementsSentInWindow = 0
+            )
+        )
+
+        // AUD-07: Fallback accuracy cap rejects 1500m cell tower fix, and cache refuses coarse overwrite
+        val coarseCell = SosLocationSnapshot(
+            latitude = 30.04,
+            longitude = 31.23,
+            accuracyMeters = 1_500f,
+            ageMs = 10_000L,
+            provider = SosLocationSnapshot.PROVIDER_NETWORK
+        )
+        assertFalse(SosLocationEvaluator.isUsableFallback(coarseCell))
+        assertFalse(SosLocationEvaluator.shouldReplaceCachedLocation(realGps, optimisticNetwork))
         assertFalse(
-            "Should NOT send a duplicate 2nd SMS when refined fix is <50m away",
-            SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, refinedSameSpot)
+            SosLocationEvaluator.shouldReplaceCachedLocation(
+                existing = realGps,
+                incoming = SosLocationSnapshot(30.045, 31.235, 120f, 1_000L, SosLocationSnapshot.PROVIDER_FUSED)
+            )
         )
 
-        // Missing Stage 1 fix -> MUST send follow-up SMS
-        assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(null, refinedSameSpot))
-
-        // Real street/building shift (~65m away) with sharp 12m accuracy -> MUST send follow-up correction SMS
-        val streetShiftFix = SosLocationSnapshot(27.79508, 30.84532, 12f, 1_000L)
-        val shiftMeters = SosLocationEvaluator.distanceMeters(
-            indoorCoarse.latitude,
-            indoorCoarse.longitude,
-            streetShiftFix.latitude,
-            streetShiftFix.longitude
+        // AUD-08: Sharp GNSS lock arriving during spacing window is eligible for buffering
+        val indoorCoarse = SosLocationSnapshot(27.79450, 30.84532, 80f, 4_000L, SosLocationSnapshot.PROVIDER_NETWORK)
+        assertTrue(
+            SosLocationEvaluator.canBufferForProgressiveRefinement(
+                lastSent = indoorCoarse,
+                candidate = realGps,
+                refinementsSentInWindow = 0
+            )
         )
-        assertTrue("Expected ~65m shift, was $shiftMeters", shiftMeters in 55.0..75.0)
-        assertTrue(SosLocationEvaluator.shouldSendFollowUpSms(indoorCoarse, streetShiftFix))
 
         // Fresh indoor fix (<= 60s old) uses current-location phrasing rather than "آخر موقع (1د)"
         val freshIndoorSms = SosMessageBuilder.buildSmsLocationInstructionMessage(indoorCoarse, isArabic = true)

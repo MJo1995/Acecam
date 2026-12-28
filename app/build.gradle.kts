@@ -12,8 +12,8 @@ android {
         applicationId = "com.acecam.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.4.2"
+        versionCode = 20
+        versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -48,10 +48,11 @@ android {
                 include = false
             }
             val releaseConfig = signingConfigs.getByName("release")
-            signingConfig = if (releaseConfig.storeFile != null) {
-                releaseConfig
-            } else {
-                signingConfigs.getByName("debug")
+            val allowDebugSign = System.getenv("ACECAM_ALLOW_DEBUG_RELEASE_SIGNING") == "true"
+            signingConfig = when {
+                releaseConfig.storeFile != null -> releaseConfig
+                allowDebugSign -> signingConfigs.getByName("debug")
+                else -> null
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -85,6 +86,24 @@ android {
                 "/META-INF/NOTICE*",
                 "DebugProbesKt.bin",
                 "kotlin-tooling-metadata.json"
+            )
+        }
+    }
+}
+
+// Hard guard: refuse to silently produce a debug-signed release APK when the release keystore is missing
+gradle.taskGraph.whenReady {
+    val buildingRelease = allTasks.any { task ->
+        task.name.equals("assembleRelease", ignoreCase = true) ||
+            task.name.equals("bundleRelease", ignoreCase = true)
+    }
+    if (buildingRelease) {
+        val releaseConfig = android.signingConfigs.getByName("release")
+        val allowDebugSign = System.getenv("ACECAM_ALLOW_DEBUG_RELEASE_SIGNING") == "true"
+        if (releaseConfig.storeFile == null && !allowDebugSign) {
+            throw GradleException(
+                "ACECAM_KEYSTORE_PATH is missing or does not exist. " +
+                    "Refusing to fall back to debug signing for a release build."
             )
         }
     }

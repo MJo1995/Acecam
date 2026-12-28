@@ -89,8 +89,10 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true"
+            android:showWhenLocked="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.AceCam.Translucent" />
+            android:theme="@style/Theme.AceCam.Translucent"
+            android:turnScreenOn="true" />
 
         <service
             android:name=".service.RecordingService"

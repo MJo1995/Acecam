@@ -287,6 +287,7 @@ interface AceStrings {
     val sosTestRealSmsButton: String
     val sosTestRealSmsSending: String
     val sosTestRealSmsSuccess: String
+    val sosTestRealSmsTimedOut: String
     val sosTestRealSmsNoDefaultSim: String
     val sosTestRealSmsNoService: String
     val sosTestRealSmsFailed: (String) -> String
@@ -614,6 +615,7 @@ object EnglishStrings : AceStrings {
     override val sosTestRealSmsButton = "Test Real SMS Delivery"
     override val sosTestRealSmsSending = "Sending test SMS..."
     override val sosTestRealSmsSuccess = "✓ Accepted by carrier network — verify it arrived on the other phone."
+    override val sosTestRealSmsTimedOut = "⏳ Test SMS submitted — modem confirmation timed out; check the other phone."
     override val sosTestRealSmsNoDefaultSim = "✗ Failed: Dual-SIM has no default SMS SIM — open SIM Settings and pick one."
     override val sosTestRealSmsNoService = "✗ Failed: No cellular signal or Airplane Mode is on."
     override val sosTestRealSmsFailed: (String) -> String = { reason -> "✗ Carrier rejected SMS ($reason) — check balance & default SMS SIM." }
@@ -684,7 +686,7 @@ object ArabicStrings : AceStrings {
     override val hintSafeToLock = "يمكنك قفل الشاشة أو فتح تطبيق آخر بأمان"
     override val hintHeadless = "تسجيل خلفي بدون معاينة"
     override val freeSuffix = "متاح"
-    override val widgetBannerText = "إضافة ويدجت 1×1 للشاشة الرئيسية"
+    override val widgetBannerText = "إضافة ويدجت ${ltrIso("1×1")} للشاشة الرئيسية"
     override val widgetBannerAdd = "إضافة"
     override val widgetBannerDismissDesc = "إخفاء الاقتراح"
     override val backCamera = "الكاميرا الخلفية"
@@ -727,19 +729,19 @@ object ArabicStrings : AceStrings {
     override val frameRateLabel = "معدل الإطارات"
     override val fps60Unavailable = "60 إطار غير متاحة للكاميرا أو الدقة الحالية"
     override val codecLabel = "الترميز (Codec)"
-    override val hevcSavingsSubtitle = "H.265 يوفّر ~30% من المساحة بنفس الوضوح"
-    override val hevcUnavailableSubtitle = "ترميز H.265 غير مدعوم على هذا الجهاز"
+    override val hevcSavingsSubtitle = "${ltrIso("H.265")} يوفّر ${ltrIso("~30%")} من المساحة بنفس الوضوح"
+    override val hevcUnavailableSubtitle = "ترميز ${ltrIso("H.265")} غير مدعوم على هذا الجهاز"
     override val bitrateLabel = "جودة البت (Bitrate)"
-    override val currentTargetLabel: (String) -> String = { mbps -> "المعدل الحالي: $mbps Mbps" }
+    override val currentTargetLabel: (String) -> String = { mbps -> "المعدل الحالي: ${ltrIso("$mbps Mbps")}" }
     override val autoSplitSectionTitle = "التقسيم التلقائي"
     override val segmentDurationLabel = "مدة كل مقطع"
     override val segmentDurationSubtitle = "يقسّم التسجيل الطويل تلقائياً لحماية المقاطع عند الانقطاع."
     override val widgetSectionTitle = "ويدجت الشاشة الرئيسية"
-    override val widgetQuickToggleLabel = "أيقونة التشغيل السريع 1×1"
+    override val widgetQuickToggleLabel = "أيقونة التشغيل السريع ${ltrIso("1×1")}"
     override val widgetAdded = "مضافة"
     override val widgetNotAdded = "غير مضافة"
     override val widgetSectionSubtitle = "ابدأ أو أوقف التسجيل مباشرة من الشاشة الرئيسية بضغطة واحدة."
-    override val widgetAddButton = "إضافة ويدجت 1×1 للشاشة الرئيسية"
+    override val widgetAddButton = "إضافة ويدجت ${ltrIso("1×1")} للشاشة الرئيسية"
     override val widgetAddAnotherButton = "إضافة ويدجت أخرى للشاشة الرئيسية"
     override val notificationSectionTitle = "إشعار التسجيل"
     override val notificationLabel = "إشعار شريط الحالة"
@@ -756,7 +758,7 @@ object ArabicStrings : AceStrings {
     override val setupGuideTitle = "دليل الإعداد السريع"
     override val setupGuideSubtitle = "خطوات الصلاحيات والويدجت والبطارية والإشعار"
     override val aboutTitle = "عن AceCam"
-    override val aboutSubtitle: (String) -> String = { version -> "v$version • المطور، الخصوصية والمصدر المفتوح" }
+    override val aboutSubtitle: (String) -> String = { version -> "${ltrIso("v$version")} • المطور، الخصوصية والمصدر المفتوح" }
 
     override val aboutDesc = "رفيقك الشخصي للأمان والخصوصية — يسجّل الفيديو بهدوء والشاشة مغلقة، يحميك بنظام استغاثة أوفلاين وموقع دقيق، وينبّهك قبل نفاد البطارية. أوفلاين 100%، بدون إعلانات، وخفيف جداً على البطارية."
     override val offlineBadge = "أوفلاين 100%  •  بدون إعلانات  •  موفّر للبطارية"
@@ -826,7 +828,7 @@ object ArabicStrings : AceStrings {
     override val sosSectionTitle = "الطوارئ والاستغاثة (أوفلاين)"
     override val sosPhoneLabel = "رقم الطوارئ الأساسي"
     override val sosPhonePlaceholder = "+201012345678"
-    override val sosPhoneInvalidHint = "اكتب الرقم بكود الدولة (مثل +20...) للرسائل وواتساب"
+    override val sosPhoneInvalidHint = "اكتب الرقم بكود الدولة (مثل ${ltrIso("+20...")}) للرسائل وواتساب"
     override val sosMessageLabel = "رسالة الاستغاثة"
     override val sosMessagePlaceholder = "استغاثة عاجلة! أحتاج مساعدة فوراً، يرجى التواصل معي الآن."
     override val sosWhatsAppLabel = "تطبيق واتساب"
@@ -836,8 +838,8 @@ object ArabicStrings : AceStrings {
     override val sosSmsPermNeeded = "يحتاج إذن"
     override val sosSmsAllowButton = "السماح بإذن الرسائل (SMS)"
     override val sosSmsRestrictedHint = "أندرويد 13–16: لو مقفول، افتح إعدادات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة."
-    override val sosIncludeGpsLabel = "تحديد الموقع بدقة عالية (GPS ≤ 20م)"
-    override val sosIncludeGpsSubtitle = "يجهّز الـ GPS لدقة ≤ 20م ويحدّث موقعك تلقائياً طالما الاستغاثة نشطة."
+    override val sosIncludeGpsLabel = "تحديد الموقع بدقة عالية (${ltrIso("GPS ≤ 20m")})"
+    override val sosIncludeGpsSubtitle = "يجهّز الـ GPS لدقة ${ltrIso("≤ 20m")} ويحدّث موقعك تلقائياً طالما الاستغاثة نشطة."
     override val sosGpsPermNeeded = "يحتاج إذن الموقع"
     override val sosGpsAllowButton = "السماح بإذن الموقع (GPS)"
     override val sosGpsOffWarning = "زر الموقع (Location) مغلق حالياً في الهاتف."
@@ -880,7 +882,7 @@ object ArabicStrings : AceStrings {
     override val sosWhatsAppEnableSubtitle = "اختياري. يفتح واتساب جاهزاً بالنص ورابط الخرائط للرقم الأساسي."
     override val sosNoChannelWarning = "فعّل قناة واحدة على الأقل (SMS أو واتساب) لكي تعمل الاستغاثة."
     override val sosPhoneEgyptHelper = "اختر كود الدولة واكتب الرقم المحلي، أو الصق الرقم الدولي كاملاً."
-    override val sosPhoneZeroTwoWarning = "كود مصر الصحيح هو +20 (وليس 02). مثال: +201012345678"
+    override val sosPhoneZeroTwoWarning = "كود مصر الصحيح هو ${ltrIso("+20")} (وليس ${ltrIso("02")}). مثال: ${ltrIso("+201012345678")}"
     override val sosPhoneReadyPreview: (String) -> String = { formatted -> "جاهز لـ SMS وواتساب: $formatted" }
     override val sosSaveContactButton = "حفظ أرقام ورسالة الطوارئ"
     override val noticeSosContactSaved = "تم حفظ أرقام ورسالة الطوارئ"
@@ -910,15 +912,15 @@ object ArabicStrings : AceStrings {
     override val playProtectNoteBody = "لأن AceCam يُثبّت مباشرةً من GitHub (خارج متجر Google Play) ويطلب صلاحية إرسال SMS والموقع (GPS) للاستغاثة بدون إنترنت، قد يطلب Google Play Protect فحصاً روتينياً عند التثبيت لأول مرة. التطبيق لا يملك صلاحية الإنترنت نهائياً — مستحيل يتصل بأي خادم — وكوده مفتوح بالكامل على GitHub."
 
     override val updatePopupTitle = "حان وقت التحقق من التحديثات"
-    override val updatePopupBody: (String) -> String = { version -> "مرّ 30 يوماً على استخدام الإصدار v$version. لأن التطبيق أوفلاين 100%، افتح رابط GitHub الآن للتأكد من عدم وجود تحديث أو إصلاح جديد." }
+    override val updatePopupBody: (String) -> String = { version -> "مرّ 30 يوماً على استخدام الإصدار ${ltrIso("v$version")}. لأن التطبيق أوفلاين 100%، افتح رابط GitHub الآن للتأكد من عدم وجود تحديث أو إصلاح جديد." }
     override val updatePopupOpenButton = "فتح GitHub والتحقق من التحديثات"
     override val updatesSectionTitle = "التحديثات (أوفلاين 100%)"
-    override val checkUpdatesButton: (String) -> String = { version -> "التحقق من وجود تحديثات على GitHub (v$version)" }
+    override val checkUpdatesButton: (String) -> String = { version -> "التحقق من وجود تحديثات على GitHub (${ltrIso("v$version")})" }
     override val checkUpdatesSubtitle = "تذكير كل 30 يوماً للتحقق على GitHub (بدون إنترنت أو استهلاك بطارية)."
     override val aboutCheckUpdatesTitle = "التحقق من وجود تحديثات"
-    override val aboutCheckUpdatesSubtitle: (String) -> String = { version -> "الإصدار الحالي: v$version • فتح صفحة أحدث إصدار على GitHub" }
+    override val aboutCheckUpdatesSubtitle: (String) -> String = { version -> "الإصدار الحالي: ${ltrIso("v$version")} • فتح صفحة أحدث إصدار على GitHub" }
     override val sosCountryPickerTitle = "اختر كود الدولة"
-    override val sosCountrySearchPlaceholder = "ابحث باسم الدولة أو الكود (+20)..."
+    override val sosCountrySearchPlaceholder = "ابحث باسم الدولة أو الكود (${ltrIso("+20")})..."
     override val sosSmsMapLinkLabel = "صيغة الموقع في رسائل SMS"
     override val sosSmsMapLinkSubtitle = "الإحداثيات بدون روابط تتفادى حجب شبكات المحمول لروابط SMS."
     override val sosSmsModeTwoStep = "+ رابط خرائط إضافي"
@@ -928,6 +930,7 @@ object ArabicStrings : AceStrings {
     override val sosTestRealSmsButton = "اختبار إرسال SMS حقيقي"
     override val sosTestRealSmsSending = "جاري إرسال رسالة الاختبار..."
     override val sosTestRealSmsSuccess = "✓ تم قبول الرسالة من الشبكة — تأكد من وصولها للهاتف الآخر الآن."
+    override val sosTestRealSmsTimedOut = "⏳ تم تسليم الرسالة للمودم وانتهت مهلة التأكيد — تحقق من وصولها للهاتف الآخر."
     override val sosTestRealSmsNoDefaultSim = "✗ فشل: لم يتم تحديد شريحة SMS افتراضية — افتح إعدادات الشرائح واختر شريحة."
     override val sosTestRealSmsNoService = "✗ فشل: لا توجد شبكة محمول أو وضع الطيران مفعّل."
     override val sosTestRealSmsFailed: (String) -> String = { reason -> "✗ رفضت الشبكة الإرسال ($reason) — تأكد من الرصيد وشريحة SMS الافتراضية." }
@@ -940,10 +943,10 @@ object ArabicStrings : AceStrings {
     override val sosPreviewSms2Label = "SMS #2 (بعد 3 ثوانٍ)"
     override val sosPreviewSms3Label = "SMS #3 (رابط اختياري، +3 ثوانٍ)"
     override val sosMapsGuideTitle = "كيف يفتح الطرف الآخر موقعك من رسالة SMS؟"
-    override val sosMapsGuideStep1 = "1. انسخ رقم الإحداثيات من الرسالة الثانية (مثال: 30.04442,31.23571)."
+    override val sosMapsGuideStep1 = "1. انسخ رقم الإحداثيات من الرسالة الثانية (مثال: ${ltrIso("30.04442,31.23571")})."
     override val sosMapsGuideStep2 = "2. افتح خرائط جوجل (Google Maps) أو خرائط أبل والصقه في شريط البحث."
     override val sosMapsGuideStep3 = "3. اضغط بحث ← يظهر موقعك بدقة ~1 متر مع زر الاتجاهات (وتعمل حتى على الخرائط الأوفلاين)."
-    override val sosMapsGuideTip = "نصيحة: أخبر جهة الطوارئ بهذه الخطوة السريعة مسبقاً. نرسل الإحداثيات بدون روابط في SMS لتفادي حجب شبكات المحمول لروابط https:// تلقائياً (بينما يرسل واتساب الرابط القابل للضغط بشكل طبيعي)."
+    override val sosMapsGuideTip = "نصيحة: أخبر جهة الطوارئ بهذه الخطوة السريعة مسبقاً. نرسل الإحداثيات بدون روابط في SMS لتفادي حجب شبكات المحمول لروابط ${ltrIso("https://")} تلقائياً (بينما يرسل واتساب الرابط القابل للضغط بشكل طبيعي)."
 
     override val sosContactsCardTitle = "أرقام ورسالة الطوارئ"
     override val sosSecondaryPhoneLabel = "رقم الطوارئ الثاني (اختياري)"
@@ -984,6 +987,8 @@ object ArabicStrings : AceStrings {
     override val powerTriggerNoteTitle = "ملاحظة سريعة"
     override val powerTriggerNoteBody = "اضغط بإيقاع متوسط (حوالي ضغطة كل ثانية) بدلاً من النقرات الخاطفة المتلاحقة حتى تكمل الشاشة كل إطفاء وتشغيل. عطّل اختصار «ضغطتين باور للكاميرا» من إعدادات الهاتف لو كان مفعّلًا حتى لا يقاطع الـ 4 ضغطات. الميزة تستخدم خدمة خفيفة جدًا ولا تعمل عند الإيقاف."
 }
+
+private fun ltrIso(token: String): String = "\u2066$token\u2069"
 
 fun stringsFor(language: AppLanguage): AceStrings =
     if (language == AppLanguage.ARABIC) ArabicStrings else EnglishStrings
